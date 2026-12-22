@@ -7,22 +7,23 @@
 1. **需求规格说明书 V1.1**
    - OOA/OOD 依赖 V1.1 的 FR-01～FR-13、DR-01～DR-04、AT-01～AT-16、18 个彩蛋的阈值与台词。
    - 当前仓库只有旧版 V1.0。没有 V1.1 时，`EasterEggManager` 和验收测试无法按正式口径实现。
-   - M1 已按现有 OOD 与临时约定实现主链；最终验收和 18 个彩蛋仍等待 V1.1。
+   - M1 主链与 M2 的风场、音效、存档、选关、帮助已按现有 OOD 与临时约定实现；最终验收和 18 个彩蛋仍等待 V1.1。
+   - 18 个彩蛋的阈值/台词尚未取得，`EasterEggManager` 尚未实现。
    - 需要：项目经理提供正式版本（并确认 `OOA-v1.0.docx`/`OOD-v1.0.docx` 是编码基线）。
 
 2. **三关固定地图的精确坐标表**
    - 每关的邮箱（A/B/C）、硬障碍、安全顶面、风源、回收点、窄道、邮局区域位置。
    - 建议用每关一份 JSON 配置，加载时校验世界 3200×1080、三个唯一地址、1～2 个风源；坐标表确认后作为唯一数据源。
-   - M1 已先用 [levels/level1.json](../../levels/level1.json) 作临时第一关；正式坐标到位后替换，并新增第二、三关。
+   - M2 已加入临时 [第二关](../../levels/level2.json) 和 [第三关](../../levels/level3.json)，三关的风源位置也是临时配置；正式坐标到位后统一替换。
 
 3. **A/B 开发线归属（暂缓）**
-   - **当前按单人开发推进，暂不作为开工阻塞**；后续真正分工时再确定。M1 目前由一人完成全部共享类。
+   - **当前按单人开发推进，暂不作为开工阻塞**；后续真正分工时再确定。M1/M2 目前由一人完成全部共享类。
    - 资源文档的资产接入分工可作为后续拆分参考（A：Bird/Letter/DeliveryTask；B：Level/StaticObstacle/Mailbox/Wind*/SaveData/EasterEggManager）。
    - 尚未指定：`Game`、`GameUi`、`GameClock`、`ResourceManager`、`AudioManager`、`LevelRepository`、`ScoreCounter`、`ISaveStorage`、`JsonFileStorage`。拆分时必须保证 `Game`、`GameUi` 各只有一个 owner。
 
 4. **OOD “初稿，待评审”的确认**
    - 需确认 OOD V1.0 就是实现基线；若接口/状态设计有变，先更新设计文档再编码。
-   - M1 的实现选择与偏差已记录到 [m1-implementation.md](m1-implementation.md)，需评审确认。
+   - M1/M2 的实现选择与偏差已记录到 [m1-implementation.md](m1-implementation.md) 和 [m2-implementation.md](m2-implementation.md)，需评审确认。
 
 ## 联调阶段需要拍板
 
@@ -36,7 +37,7 @@
 
 7. **ResourceManager 是否解析资源清单**
    - 资源文档 5.3.3 将“是否直接解析 `resource_manifest.json` 自动预加载”列为待拍板。
-   - M1 采用代码内 key 表预加载，manifest 仍作为文档/校对；是否保持待确认。
+   - M1/M2 采用代码内 key 表预加载图片与音效，manifest 仍作为文档/校对；是否保持待确认。
 
 ## 实现时发现的文档细节
 
@@ -45,7 +46,7 @@
    - M1 已改为每次改写位置后重新计算碰撞矩形，并在 `tst_game_flow` 中验证碰撞扣时。仍需架构师确认偏差。
 
 9. **碰撞盒与显示尺寸**
-   - Bird 资源显示 32×24、碰撞 24×18；邮箱使用 48×36 收件区。M1 已按这些尺寸实现并测试，但仍需实际飞行手感验收。
+   - OOD 的 Bird 显示为 32×24、碰撞 24×18。根据实际试玩反馈，M2 将**显示**放大为 48×36（四姿态与蓄风层同步），**碰撞盒仍为 24×18**；邮箱仍为 48×36 收件区。需要确认这个视觉/碰撞比例。
 
 ## M1 已实现、待确认的行为约定
 
@@ -57,13 +58,24 @@
 - 计分：成功时 300 + floor(剩余秒数)；失败为 0；暂停或补装期间不扣时。
 - 时间耗尽失败的 UI 端到端测试尚未跑满 180 秒；时间/扣时逻辑由 `tst_delivery` 和 `tst_game_flow` 的部分场景覆盖。
 
+## M2 已实现、待确认的约定
+
+- 小鸟显示放大为 48×36，碰撞盒保持不变；后续可根据试玩继续调整显示倍率。
+- 每关 1～2 个风源；风源收集半径默认 36、冷却 8 秒；固定风场常驻，临时风场由 E 在鸟下方 80 生成，寿命 4 秒；鸟/信上升加速度 1800/1400、限速 300/260；重叠不叠加。
+- 存档路径 `%LOCALAPPDATA%\MigratoryPost\save.json`，字段为 `schema_version / unlocked_level / best_scores / sound_enabled`；写入使用 `QSaveFile`。
+- 损坏或不兼容存档采用“复制备份到 `.corrupt-<时间>` + 保留原文件 + 本会话禁止写回”，而不是重命名移走原文件；`ISaveStorage` 额外增加了 `exists()`。
+- 音效默认开启，12 个 WAV 全部预加载；UI 切换音效时立即尝试保存；无音量滑杆。主菜单与 HUD 都能切换音效。
+- 第二、三关的关卡名与布置是临时版本；风源位置也是临时配置。
+- 帮助页可从主菜单和暂停页进入；暂停页进入帮助后返回暂停页（不自动恢复行动）。
+- 18 个彩蛋及其 2 秒气泡、8 秒展示冷却尚未实现，等待 V1.1。
+
 ## 环境与仓库状态
 
 10. **Qt 构建环境（已解决）**
     - 本机已安装 Qt 6.9.2 MinGW、MinGW 13.1、CMake 3.30.5、Ninja 1.12.1。
     - 本机 CMake 在中文路径下会崩溃，工程必须通过 ASCII 路径 `D:\flybird-dev\src` 构建；详情见 [local-build-environment.md](local-build-environment.md)。
-    - M1 已拆分为 `FlyBirdCore`、`FlyBirdShell`、`FlyBird` 三个目标，并有 10 个 CTest 测试通过。
+    - 已拆分为 `FlyBirdCore`、`FlyBirdShell`、`FlyBird` 三个目标；M2 后共 13 个 CTest 测试通过。
 
-11. **仓库与 M1 状态（已更新）**
-    - GitHub 私有仓库已建立，默认分支 `main`；M0 骨架已提交，M1 主链实现与测试见当前仓库。
+11. **仓库与 M2 状态（已更新）**
+    - GitHub 私有仓库已建立，默认分支 `main`；M0/M1 及 M2 主体实现与测试见当前仓库。
     - 尚未：邀请 collaborator、设置分支保护、创建 Milestones/Issues、安装 Qt Creator。

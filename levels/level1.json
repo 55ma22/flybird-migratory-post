@@ -102,6 +102,37 @@
       "y": 1060
     }
   ],
-  "windSources": [],
+  "windSources": [
+    {
+      "id": "L1.wind.1",
+      "marker": {
+        "x": 1000,
+        "y": 760
+      },
+      "radius": 36,
+      "refreshSeconds": 8,
+      "field": {
+        "x": 920,
+        "y": 640,
+        "width": 160,
+        "height": 240
+      }
+    },
+    {
+      "id": "L1.wind.2",
+      "marker": {
+        "x": 2000,
+        "y": 600
+      },
+      "radius": 36,
+      "refreshSeconds": 8,
+      "field": {
+        "x": 1920,
+        "y": 480,
+        "width": 160,
+        "height": 240
+      }
+    }
+  ],
   "narrowPassages": []
 }

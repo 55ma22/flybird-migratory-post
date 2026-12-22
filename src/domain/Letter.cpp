@@ -50,6 +50,18 @@ void Letter::updatePosition(qreal dt)
     }
 }
 
+void Letter::windForce(qreal liftAcceleration, qreal maxUpwardSpeed, qreal dt)
+{
+    if (m_state != LetterState::InFlight
+        || dt <= 0.0
+        || liftAcceleration <= 0.0
+        || maxUpwardSpeed <= 0.0) {
+        return;
+    }
+    const qreal lifted = m_velocity.y() - liftAcceleration * dt;
+    m_velocity.setY(qMax(lifted, -maxUpwardSpeed));
+}
+
 bool Letter::land(const QPointF &position)
 {
     if (m_state != LetterState::InFlight) {

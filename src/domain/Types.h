@@ -19,4 +19,10 @@ enum class LetterState
     Delivered
 };
 
+enum class EntityType
+{
+    Bird,
+    Letter
+};
+
 #endif // DOMAIN_TYPES_H

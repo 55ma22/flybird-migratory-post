@@ -9,6 +9,7 @@ class ScoreCounterTest : public QObject
 private slots:
     void scoreFormulaUsesRemainingFullSeconds();
     void currentScoreAndReset();
+    void bestScoresOnlyImprove();
 };
 
 void ScoreCounterTest::scoreFormulaUsesRemainingFullSeconds()
@@ -30,6 +31,25 @@ void ScoreCounterTest::currentScoreAndReset()
     QCOMPARE(counter.currentScore(), 389);
     counter.resetCurrent();
     QCOMPARE(counter.currentScore(), 0);
+}
+
+void ScoreCounterTest::bestScoresOnlyImprove()
+{
+    ScoreCounter counter;
+
+    QCOMPARE(counter.bestScore(1), 0);
+    QCOMPARE(counter.updateBest(1, 420), 420);
+    QCOMPARE(counter.updateBest(1, 350), 420);
+    QCOMPARE(counter.bestScore(1), 420);
+    QCOMPARE(counter.updateBest(2, 300), 300);
+    QCOMPARE(counter.bestScore(2), 300);
+    QCOMPARE(counter.updateBest(9, 480), 0);
+    QCOMPARE(counter.bestScore(3), 0);
+
+    counter.setBestScores({400, 450, 480});
+    QCOMPARE(counter.bestScore(1), 400);
+    QCOMPARE(counter.bestScore(2), 450);
+    QCOMPARE(counter.bestScore(3), 480);
 }
 
 QTEST_GUILESS_MAIN(ScoreCounterTest)

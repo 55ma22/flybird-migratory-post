@@ -11,8 +11,8 @@ inline constexpr qreal WorldHeight = 1080.0;
 inline constexpr int MaxLetters = 3;
 inline constexpr int LevelCount = 3;
 
-inline constexpr qreal BirdDisplayWidth = 32.0;
-inline constexpr qreal BirdDisplayHeight = 24.0;
+inline constexpr qreal BirdDisplayWidth = 48.0;
+inline constexpr qreal BirdDisplayHeight = 36.0;
 inline constexpr qreal BirdCollisionWidth = 24.0;
 inline constexpr qreal BirdCollisionHeight = 18.0;
 inline constexpr qreal BirdHorizontalSpeed = 160.0;
@@ -40,6 +40,18 @@ inline constexpr qreal RecoveryPointWidth = 48.0;
 inline constexpr qreal RecoveryPointHeight = 64.0;
 inline constexpr qreal HardTileSize = 64.0;
 inline constexpr qreal SafeTopHeight = 16.0;
+
+inline constexpr qreal WindFieldWidth = 160.0;
+inline constexpr qreal WindFieldHeight = 240.0;
+inline constexpr qreal WindSourceDisplaySize = 72.0;
+inline constexpr qreal WindSourceCollectRadius = 36.0;
+inline constexpr qreal WindSourceRefreshSeconds = 8.0;
+inline constexpr qreal BirdWindLiftAcceleration = 1800.0;
+inline constexpr qreal BirdWindMaxUpwardSpeed = 300.0;
+inline constexpr qreal LetterWindLiftAcceleration = 1400.0;
+inline constexpr qreal LetterWindMaxUpwardSpeed = 260.0;
+inline constexpr qreal TemporaryWindFieldLifeSeconds = 4.0;
+inline constexpr qreal TemporaryWindFieldOffsetY = 80.0;
 
 inline constexpr qreal RecoverDelaySeconds = 0.5;
 inline constexpr qreal RecoverDistance = 48.0;

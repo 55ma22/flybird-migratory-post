@@ -6,7 +6,7 @@
 #include <QPushButton>
 #include <QtTest>
 
-#include "control/Game.h"
+#include "game_test_harness.h"
 
 namespace {
 
@@ -19,6 +19,11 @@ QPushButton *findVisibleButton(Game &game, const QString &text)
         }
     }
     return nullptr;
+}
+
+QPushButton *findLevelButton(Game &game, int levelId)
+{
+    return game.findChild<QPushButton *>(QStringLiteral("levelButton%1").arg(levelId));
 }
 
 QList<QCheckBox *> findVisibleLoadChecks(Game &game)
@@ -53,19 +58,29 @@ private slots:
     void menuLoadoutRunningPauseRetryFlow();
     void focusOutPausesRunningGame();
     void loadoutRequiresASelection();
+    void helpFromMenuAndPauseReturns();
+    void allUnlockedLevelsLoadFromMenu();
 };
 
 void GameUiTest::menuLoadoutRunningPauseRetryFlow()
 {
-    Game game;
+    GameHarness harness;
+    Game &game = harness.game();
     game.show();
     QTest::qWait(120);
 
     QVERIFY(game.state() == GameState::MainMenu);
     saveScreenshot(game, QStringLiteral("01-main-menu.png"));
 
-    QPushButton *startButton = findVisibleButton(game, QStringLiteral("开始游戏"));
+    QPushButton *startButton = findLevelButton(game, 1);
     QVERIFY(startButton != nullptr);
+    QVERIFY(startButton->isEnabled());
+    QPushButton *level2Button = findLevelButton(game, 2);
+    QPushButton *level3Button = findLevelButton(game, 3);
+    QVERIFY(level2Button != nullptr);
+    QVERIFY(level3Button != nullptr);
+    QVERIFY(!level2Button->isEnabled());
+    QVERIFY(!level3Button->isEnabled());
     startButton->click();
     QTest::qWait(80);
 
@@ -124,12 +139,14 @@ void GameUiTest::menuLoadoutRunningPauseRetryFlow()
 
 void GameUiTest::focusOutPausesRunningGame()
 {
-    Game game;
+    GameHarness harness;
+    Game &game = harness.game();
     game.show();
     QTest::qWait(120);
 
-    QPushButton *startButton = findVisibleButton(game, QStringLiteral("开始游戏"));
+    QPushButton *startButton = findLevelButton(game, 1);
     QVERIFY(startButton != nullptr);
+    QVERIFY(startButton->isEnabled());
     startButton->click();
     QTest::qWait(80);
 
@@ -150,12 +167,14 @@ void GameUiTest::focusOutPausesRunningGame()
 
 void GameUiTest::loadoutRequiresASelection()
 {
-    Game game;
+    GameHarness harness;
+    Game &game = harness.game();
     game.show();
     QTest::qWait(120);
 
-    QPushButton *startButton = findVisibleButton(game, QStringLiteral("开始游戏"));
+    QPushButton *startButton = findLevelButton(game, 1);
     QVERIFY(startButton != nullptr);
+    QVERIFY(startButton->isEnabled());
     startButton->click();
     QTest::qWait(80);
     QVERIFY(game.state() == GameState::Loadout);
@@ -170,6 +189,83 @@ void GameUiTest::loadoutRequiresASelection()
     QVERIFY(goButton->isEnabled());
     loadChecks.at(0)->setChecked(false);
     QVERIFY(!goButton->isEnabled());
+}
+
+void GameUiTest::helpFromMenuAndPauseReturns()
+{
+    GameHarness harness;
+    Game &game = harness.game();
+    game.show();
+    QTest::qWait(120);
+
+    QPushButton *menuHelp = findVisibleButton(game, QStringLiteral("查看玩法"));
+    QVERIFY(menuHelp != nullptr);
+    menuHelp->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Help, 1000);
+    saveScreenshot(game, QStringLiteral("07-help.png"));
+
+    QPushButton *back = findVisibleButton(game, QStringLiteral("返回"));
+    QVERIFY(back != nullptr);
+    back->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::MainMenu, 1000);
+
+    QPushButton *levelButton = findLevelButton(game, 1);
+    QVERIFY(levelButton != nullptr);
+    levelButton->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 1000);
+
+    const QList<QCheckBox *> loadChecks = findVisibleLoadChecks(game);
+    QCOMPARE(loadChecks.size(), 3);
+    loadChecks.at(0)->setChecked(true);
+
+    QPushButton *goButton = findVisibleButton(game, QStringLiteral("出发"));
+    QVERIFY(goButton != nullptr);
+    goButton->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Running, 1000);
+
+    QTest::keyClick(&game, Qt::Key_Escape);
+    QVERIFY(game.state() == GameState::Paused);
+
+    QPushButton *pauseHelp = findVisibleButton(game, QStringLiteral("查看玩法"));
+    QVERIFY(pauseHelp != nullptr);
+    pauseHelp->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Help, 1000);
+
+    QTest::keyClick(&game, Qt::Key_Escape);
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Paused, 1000);
+    QVERIFY(findVisibleButton(game, QStringLiteral("继续游戏")) != nullptr);
+}
+
+void GameUiTest::allUnlockedLevelsLoadFromMenu()
+{
+    GameHarness harness(3, std::array<int, 3>{420, 0, 0}, false);
+    Game &game = harness.game();
+    game.show();
+    QTest::qWait(120);
+
+    QPushButton *level1Button = findLevelButton(game, 1);
+    QPushButton *level2Button = findLevelButton(game, 2);
+    QPushButton *level3Button = findLevelButton(game, 3);
+    QVERIFY(level1Button != nullptr);
+    QVERIFY(level2Button != nullptr);
+    QVERIFY(level3Button != nullptr);
+    QVERIFY(level1Button->isEnabled());
+    QVERIFY(level2Button->isEnabled());
+    QVERIFY(level3Button->isEnabled());
+    QVERIFY(level1Button->text().contains(QStringLiteral("最高 420")));
+
+    level2Button->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 1000);
+    saveScreenshot(game, QStringLiteral("08-level2-loadout.png"));
+
+    QPushButton *backButton = findVisibleButton(game, QStringLiteral("返回主菜单"));
+    QVERIFY(backButton != nullptr);
+    backButton->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::MainMenu, 1000);
+
+    level3Button->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 1000);
+    saveScreenshot(game, QStringLiteral("09-level3-loadout.png"));
 }
 
 QTEST_MAIN(GameUiTest)

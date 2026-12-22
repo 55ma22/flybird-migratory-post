@@ -16,6 +16,7 @@ public:
     bool pickUp();
     bool launch(const QPointF &position, const QPointF &velocity);
     void updatePosition(qreal dt);
+    void windForce(qreal liftAcceleration, qreal maxUpwardSpeed, qreal dt);
     bool land(const QPointF &position);
     bool recover();
     void relocate(const QPointF &position);

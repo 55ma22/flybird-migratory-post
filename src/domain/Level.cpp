@@ -58,6 +58,11 @@ void Level::addObstacle(std::unique_ptr<StaticObstacle> obstacle)
     m_obstacles.push_back(std::move(obstacle));
 }
 
+void Level::addWindSource(std::unique_ptr<WindSource> source)
+{
+    m_windSources.push_back(std::move(source));
+}
+
 void Level::addRecoveryPoint(const QString &id, const QPointF &position)
 {
     m_recoveryPoints.insert(id, position);
@@ -76,6 +81,11 @@ const std::vector<std::unique_ptr<Mailbox>> &Level::mailboxes() const
 const std::vector<std::unique_ptr<StaticObstacle>> &Level::obstacles() const
 {
     return m_obstacles;
+}
+
+const std::vector<std::unique_ptr<WindSource>> &Level::windSources() const
+{
+    return m_windSources;
 }
 
 Mailbox *Level::mailbox(const QString &address) const
@@ -121,5 +131,8 @@ void Level::reset()
 {
     for (auto &mailbox : m_mailboxes) {
         mailbox->reset();
+    }
+    for (auto &source : m_windSources) {
+        source->reset();
     }
 }

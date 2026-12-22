@@ -57,8 +57,9 @@ $env:PATH = "$dev\mingw1310_64\bin;$dev\qt\6.9.2\mingw_64\bin;$dev\Ninja;$env:PA
 
 - 2026-12-22：M0 阶段 `FlyBird` 空窗口与资源冒烟测试构建成功。
 - 2026-12-22：M1 主链构建成功，目标为 `FlyBirdCore`、`FlyBirdShell`、`FlyBird`。
-- `ctest`：10/10 通过。包括 `tst_smoke`、`tst_bird`、`tst_letter`、`tst_delivery`、`tst_collision`、`tst_level`、`tst_score`、`tst_clock`、`tst_game_ui`、`tst_game_flow`。
-- UI 测试由 CTest 设置 `QT_QPA_PLATFORM=offscreen` 运行；同时已在真实 Windows 平台实际跑过界面流程并检查中文渲染、菜单背景、装载页和 HUD。
+- 2026-12-22：M2 风场、音效、存档、三关选关和帮助页构建成功。
+- `ctest`：13/13 通过。包括 `tst_smoke`、`tst_bird`、`tst_letter`、`tst_delivery`、`tst_collision`、`tst_level`、`tst_score`、`tst_clock`、`tst_wind`、`tst_save`、`tst_audio`、`tst_game_ui`、`tst_game_flow`。
+- UI 测试由 CTest 设置 `QT_QPA_PLATFORM=offscreen` 运行；同时已在真实 Windows 平台实际跑过界面流程并检查中文渲染、菜单、帮助页、装载页、风场、HUD 和暂停页。
 - 冒烟测试验证 `:/assets/bird/bird_idle.png`、`:/assets/level/bg_level_1.png`、`:/assets/audio/flap.wav` 可从 Qt 资源中读取。
 
 ## 说明

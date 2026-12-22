@@ -1,0 +1,138 @@
+{
+  "id": 3,
+  "name": "暮色灯塔悬崖",
+  "note": "M2 临时坐标：等待 V1.1 三关坐标表替换。",
+  "world": {
+    "width": 3200,
+    "height": 1080
+  },
+  "postOffice": {
+    "x": 60,
+    "y": 840,
+    "width": 180,
+    "height": 200
+  },
+  "birdStart": {
+    "x": 140,
+    "y": 980
+  },
+  "mailboxes": [
+    {
+      "address": "A",
+      "x": 900,
+      "y": 560,
+      "width": 48,
+      "height": 36
+    },
+    {
+      "address": "B",
+      "x": 1640,
+      "y": 400,
+      "width": 48,
+      "height": 36
+    },
+    {
+      "address": "C",
+      "x": 2440,
+      "y": 600,
+      "width": 48,
+      "height": 36
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "L3.platform.a",
+      "x": 884,
+      "y": 596,
+      "width": 64,
+      "height": 64,
+      "topSafe": true,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L3.platform.b",
+      "x": 1624,
+      "y": 436,
+      "width": 64,
+      "height": 64,
+      "topSafe": true,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L3.platform.c",
+      "x": 2424,
+      "y": 636,
+      "width": 64,
+      "height": 64,
+      "topSafe": true,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L3.stone.1",
+      "x": 1280,
+      "y": 880,
+      "width": 64,
+      "height": 64,
+      "topSafe": false,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L3.stone.2",
+      "x": 1820,
+      "y": 520,
+      "width": 64,
+      "height": 64,
+      "topSafe": false,
+      "recoveryPointId": "rp3"
+    },
+    {
+      "id": "L3.stone.3",
+      "x": 2700,
+      "y": 900,
+      "width": 64,
+      "height": 64,
+      "topSafe": false,
+      "recoveryPointId": ""
+    }
+  ],
+  "recoveryPoints": [
+    {
+      "id": "rp3",
+      "x": 1820,
+      "y": 1060
+    }
+  ],
+  "windSources": [
+    {
+      "id": "L3.wind.1",
+      "marker": {
+        "x": 1080,
+        "y": 760
+      },
+      "radius": 36,
+      "refreshSeconds": 8,
+      "field": {
+        "x": 1000,
+        "y": 640,
+        "width": 160,
+        "height": 240
+      }
+    },
+    {
+      "id": "L3.wind.2",
+      "marker": {
+        "x": 2140,
+        "y": 600
+      },
+      "radius": 36,
+      "refreshSeconds": 8,
+      "field": {
+        "x": 2060,
+        "y": 480,
+        "width": 160,
+        "height": 240
+      }
+    }
+  ],
+  "narrowPassages": []
+}

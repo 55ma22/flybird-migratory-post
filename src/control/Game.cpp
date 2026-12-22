@@ -10,6 +10,8 @@
 #include "domain/Level.h"
 #include "domain/Mailbox.h"
 #include "domain/StaticObstacle.h"
+#include "domain/WindField.h"
+#include "domain/WindSource.h"
 
 #include <QColor>
 #include <QDebug>
@@ -19,6 +21,7 @@
 #include <QGraphicsScene>
 #include <QIcon>
 #include <QKeyEvent>
+#include <QLineF>
 #include <QPainter>
 #include <QResizeEvent>
 #include <QTimer>
@@ -27,8 +30,9 @@
 
 #include <utility>
 
-Game::Game(QWidget *parent)
+Game::Game(QWidget *parent, const QString &savePath)
     : QGraphicsView(parent)
+    , m_storage(savePath)
 {
     setWindowTitle(QStringLiteral("候鸟邮局"));
     setMinimumSize(960, 540);
@@ -57,26 +61,46 @@ Game::Game(QWidget *parent)
     preloadResources();
     setWindowIcon(QIcon(m_resources.pixmap(QStringLiteral(":/assets/bird/bird_idle.png"))));
 
+    const SaveResult saveResult = m_saveData.load(&m_storage);
+    if (saveResult == SaveResult::Corrupt) {
+        m_startupMessage = QStringLiteral("存档损坏，已保留并备份原文件；本次会话不会自动写回。");
+    } else if (saveResult == SaveResult::Incompatible) {
+        m_startupMessage = QStringLiteral("存档版本不兼容，已保留原文件；本次会话不会自动写回。");
+    } else if (saveResult == SaveResult::ReadWriteError) {
+        m_startupMessage = QStringLiteral("无法读取存档，本次会话不会自动覆盖原文件。");
+    }
+    m_audio.setEnabled(m_saveData.isSoundEnabled());
+    preloadAudio();
+    m_score.setBestScores(m_saveData.bestScores());
+
     m_scene = new QGraphicsScene(this);
     m_scene->setSceneRect(0.0, 0.0, GameConstants::WorldWidth, GameConstants::WorldHeight);
     setScene(m_scene);
 
-    m_ui = std::make_unique<GameUi>(this, &m_resources);
+    m_ui = std::make_unique<GameUi>(this, &m_resources, &m_audio);
     m_ui->bind(m_scene);
+    m_ui->setSoundEnabled(m_audio.isEnabled());
 
-    connect(m_ui.get(), &GameUi::startGameRequested, this, &Game::onStartGame);
+    connect(m_ui.get(), &GameUi::levelSelected, this, &Game::onLevelSelected);
     connect(m_ui.get(), &GameUi::quitRequested, this, &Game::onQuit);
     connect(m_ui.get(), &GameUi::loadoutSubmitted, this, &Game::onLoadoutSubmitted);
     connect(m_ui.get(), &GameUi::loadoutCancelled, this, &Game::onLoadoutCancelled);
     connect(m_ui.get(), &GameUi::resumeRequested, this, &Game::onResume);
     connect(m_ui.get(), &GameUi::retryRequested, this, &Game::onRetry);
     connect(m_ui.get(), &GameUi::mainMenuRequested, this, &Game::onMainMenu);
+    connect(m_ui.get(), &GameUi::helpRequested, this, &Game::onHelpRequested);
+    connect(m_ui.get(), &GameUi::helpClosed, this, &Game::onHelpClosed);
+    connect(m_ui.get(), &GameUi::soundToggleRequested, this, &Game::onSoundToggleRequested);
 
     m_timer = new QTimer(this);
     m_timer->setTimerType(Qt::PreciseTimer);
     connect(m_timer, &QTimer::timeout, this, &Game::gameLoop);
 
     enterMainMenu();
+    if (!m_startupMessage.isEmpty() && m_ui != nullptr) {
+        m_ui->showError(m_startupMessage);
+        m_startupMessage.clear();
+    }
     m_timer->start(GameConstants::FrameIntervalMs);
 }
 
@@ -138,6 +162,29 @@ void Game::preloadResources()
     }
 }
 
+void Game::preloadAudio()
+{
+    const QStringList names = {
+        QStringLiteral("flap"),
+        QStringLiteral("letter_launch"),
+        QStringLiteral("letter_land"),
+        QStringLiteral("letter_recover"),
+        QStringLiteral("mailbox_deliver"),
+        QStringLiteral("collision_penalty"),
+        QStringLiteral("wind_collect"),
+        QStringLiteral("wind_release"),
+        QStringLiteral("ui_click"),
+        QStringLiteral("level_success"),
+        QStringLiteral("level_fail"),
+        QStringLiteral("easter_egg_chime"),
+    };
+
+    m_audio.preload(names);
+    if (!m_audio.missingNames().isEmpty()) {
+        qWarning() << "FlyBird missing audio resources:" << m_audio.missingNames();
+    }
+}
+
 void Game::enterMainMenu()
 {
     clearInput();
@@ -156,6 +203,7 @@ void Game::enterMainMenu()
     m_level.reset();
     m_task.reset();
     m_bird.reset();
+    m_tempWindField.reset();
     m_score.resetCurrent();
 
     resetTransform();
@@ -164,20 +212,38 @@ void Game::enterMainMenu()
     }
 
     if (m_ui != nullptr) {
-        m_ui->showMainMenu();
+        m_ui->showMainMenu(m_saveData.unlockedLevel(), m_saveData.bestScores());
     }
     setFocus();
 }
 
 bool Game::startLevel(int levelId)
 {
+    if (levelId < 1 || levelId > 3) {
+        if (m_ui != nullptr) {
+            m_ui->showHint(QStringLiteral("关卡编号无效。"));
+        }
+        return false;
+    }
+    if (levelId > m_saveData.unlockedLevel()) {
+        if (m_ui != nullptr) {
+            if (m_state == GameState::MainMenu) {
+                m_ui->showMainMenu(m_saveData.unlockedLevel(), m_saveData.bestScores());
+                m_ui->showError(QStringLiteral("第 %1 关尚未解锁，请先完成前一关。").arg(levelId));
+            } else {
+                m_ui->showHint(QStringLiteral("第 %1 关尚未解锁。").arg(levelId));
+            }
+        }
+        return false;
+    }
+
     LevelRepository repository;
     QString error;
     std::unique_ptr<Level> newLevel = repository.load(levelId, &error);
     if (newLevel == nullptr) {
         if (m_ui != nullptr) {
             if (m_state == GameState::MainMenu) {
-                m_ui->showMainMenu();
+                m_ui->showMainMenu(m_saveData.unlockedLevel(), m_saveData.bestScores());
                 m_ui->showError(error);
             } else {
                 m_ui->showHint(error);
@@ -201,6 +267,7 @@ bool Game::startLevel(int levelId)
     m_level = std::move(newLevel);
     m_task = std::make_unique<DeliveryTask>(levelId);
     m_bird = std::make_unique<Bird>(m_level->birdStart());
+    m_tempWindField.reset();
     m_currentLevel = levelId;
     m_birdWasInPostOffice = m_level->isPostOffice(m_bird->position());
 
@@ -209,7 +276,7 @@ bool Game::startLevel(int levelId)
     }
 
     if (m_ui != nullptr) {
-        m_ui->syncWorld(m_level.get(), m_task.get(), m_bird.get());
+        m_ui->syncWorld(m_level.get(), m_task.get(), m_bird.get(), m_tempWindField.get());
     }
 
     enterLoadout();
@@ -229,7 +296,7 @@ void Game::enterLoadout()
     m_birdWasInPostOffice = m_level->isPostOffice(m_bird->position());
 
     if (m_ui != nullptr) {
-        m_ui->syncWorld(m_level.get(), m_task.get(), m_bird.get());
+        m_ui->syncWorld(m_level.get(), m_task.get(), m_bird.get(), m_tempWindField.get());
         m_ui->showLoadout(m_level.get(), m_task.get());
     }
     updateCamera();
@@ -316,6 +383,7 @@ void Game::requestDrop()
     }
 
     m_bird->applyLoad(m_task->carriedCount());
+    m_audio.play(QStringLiteral("letter_launch"));
     syncUi();
 }
 
@@ -363,10 +431,19 @@ void Game::settle(bool success, const QString &reason)
     m_accumulator = 0.0;
     clearInput();
 
+    QString finalReason = reason;
     if (success) {
         m_score.calculate(m_task != nullptr ? m_task->remainingTime() : 0.0);
+        m_score.updateBest(m_currentLevel, m_score.currentScore());
+        m_saveData.updateBest(m_currentLevel, m_score.currentScore());
+        m_saveData.unlockNext(m_currentLevel);
+        if (!m_saveData.save(&m_storage)) {
+            finalReason += QStringLiteral("\n存档写入失败：%1").arg(m_saveData.lastError());
+        }
+        m_audio.play(QStringLiteral("level_success"));
     } else {
         m_score.resetCurrent();
+        m_audio.play(QStringLiteral("level_fail"));
     }
 
     if (m_task != nullptr) {
@@ -375,7 +452,7 @@ void Game::settle(bool success, const QString &reason)
 
     m_state = success ? GameState::Success : GameState::Failed;
     if (m_ui != nullptr) {
-        m_ui->showResult(success, m_score.currentScore(), reason);
+        m_ui->showResult(success, m_score.currentScore(), finalReason);
     }
     setFocus();
 }
@@ -387,12 +464,15 @@ void Game::updateRunning(qreal dt)
         return;
     }
 
+    applyWindForces(dt);
+
     m_bird->updatePosition(dt);
     m_bird->clampHorizontally(m_level->worldWidth());
 
     for (const auto &letter : m_task->letters()) {
         letter->updatePosition(dt);
     }
+    processWind(dt);
 
     m_task->advanceTime(dt);
     resolveCollisions();
@@ -404,6 +484,115 @@ void Game::updateRunning(qreal dt)
     processLetters();
     processRecovery();
     processPostOffice();
+}
+
+void Game::applyWindForces(qreal dt)
+{
+    if (m_state != GameState::Running || m_level == nullptr
+        || m_task == nullptr || m_bird == nullptr) {
+        return;
+    }
+
+    auto containsPoint = [this](const QPointF &point) {
+        for (const auto &source : m_level->windSources()) {
+            if (source->fixedField().contains(point)) {
+                return true;
+            }
+        }
+        return m_tempWindField != nullptr
+            && !m_tempWindField->isExpired()
+            && m_tempWindField->contains(point);
+    };
+
+    if (containsPoint(m_bird->position())) {
+        m_bird->windForce(GameConstants::BirdWindLiftAcceleration,
+                          GameConstants::BirdWindMaxUpwardSpeed,
+                          dt);
+    }
+
+    for (const auto &letter : m_task->letters()) {
+        if (letter->state() != LetterState::InFlight) {
+            continue;
+        }
+        if (containsPoint(letter->position())) {
+            letter->windForce(GameConstants::LetterWindLiftAcceleration,
+                              GameConstants::LetterWindMaxUpwardSpeed,
+                              dt);
+        }
+    }
+}
+
+void Game::processWind(qreal dt)
+{
+    if (m_state != GameState::Running || m_level == nullptr
+        || m_task == nullptr || m_bird == nullptr) {
+        return;
+    }
+
+    for (const auto &source : m_level->windSources()) {
+        source->update(dt);
+    }
+
+    if (m_tempWindField != nullptr) {
+        m_tempWindField->update(dt);
+        if (m_tempWindField->isExpired()) {
+            m_tempWindField.reset();
+        }
+    }
+
+    if (m_bird->hasStoredWind()) {
+        return;
+    }
+
+    for (const auto &source : m_level->windSources()) {
+        if (!source->isAvailable()) {
+            continue;
+        }
+        if (QLineF(m_bird->position(), source->markerPosition()).length()
+            > source->radius()) {
+            continue;
+        }
+        if (source->collect()) {
+            m_bird->storeWind();
+            m_audio.play(QStringLiteral("wind_collect"));
+            break;
+        }
+    }
+}
+
+void Game::requestReleaseWind()
+{
+    if (m_state != GameState::Running || m_bird == nullptr) {
+        return;
+    }
+    if (!m_bird->hasStoredWind()) {
+        if (m_ui != nullptr) {
+            m_ui->showHint(QStringLiteral("还没有储存风力，先靠近风源收集。"));
+        }
+        return;
+    }
+    if (m_tempWindField != nullptr && !m_tempWindField->isExpired()) {
+        if (m_ui != nullptr) {
+            m_ui->showHint(QStringLiteral("当前已有临时风场，等待它消失后再释放。"));
+        }
+        return;
+    }
+
+    const QPointF center = m_bird->position()
+        + QPointF(0.0, GameConstants::TemporaryWindFieldOffsetY);
+    const QRectF range(center.x() - GameConstants::WindFieldWidth / 2.0,
+                       center.y() - GameConstants::WindFieldHeight / 2.0,
+                       GameConstants::WindFieldWidth,
+                       GameConstants::WindFieldHeight);
+    auto field = std::make_unique<WindField>(
+        range, true, GameConstants::TemporaryWindFieldLifeSeconds);
+
+    if (!m_bird->consumeWind()) {
+        return;
+    }
+    m_tempWindField = std::move(field);
+    m_audio.play(QStringLiteral("wind_release"));
+    syncUi();
 }
 
 bool Game::resolveCollisions()
@@ -456,6 +645,9 @@ bool Game::resolveCollisions()
     }
 
     m_contacting = newContacts;
+    if (penaltyApplied) {
+        m_audio.play(QStringLiteral("collision_penalty"));
+    }
     return penaltyApplied;
 }
 
@@ -478,6 +670,7 @@ void Game::processLetters()
             if (mailbox->containsPath(letter->lastPosition(), letter->position())) {
                 if (mailbox->receive(letter->id())) {
                     m_task->markDelivered(letter->id());
+                    m_audio.play(QStringLiteral("mailbox_deliver"));
                 }
                 delivered = true;
                 break;
@@ -501,7 +694,9 @@ void Game::processLetters()
                                   GameConstants::LetterCollisionHeight);
 
         if (letterRect.bottom() >= m_level->worldHeight()) {
-            letter->land(QPointF(position.x(), m_level->worldHeight() - halfHeight));
+            if (letter->land(QPointF(position.x(), m_level->worldHeight() - halfHeight))) {
+                m_audio.play(QStringLiteral("letter_land"));
+            }
             continue;
         }
 
@@ -510,7 +705,9 @@ void Game::processLetters()
             if (letterRect.intersects(bounds)
                 && previousRect.bottom() <= bounds.top() + 0.001
                 && letterRect.bottom() >= bounds.top()) {
-                letter->land(QPointF(position.x(), bounds.top() - halfHeight));
+                if (letter->land(QPointF(position.x(), bounds.top() - halfHeight))) {
+                    m_audio.play(QStringLiteral("letter_land"));
+                }
                 const QString recoveryPointId = obstacle->recoveryPointId();
                 if (!recoveryPointId.isEmpty()) {
                     const auto recoveryPoint = m_level->recoveryPoint(recoveryPointId);
@@ -545,6 +742,7 @@ void Game::processRecovery()
 
     if (recoveredAny) {
         m_bird->applyLoad(m_task->carriedCount());
+        m_audio.play(QStringLiteral("letter_recover"));
     }
 }
 
@@ -600,7 +798,7 @@ void Game::syncUi()
         return;
     }
 
-    m_ui->syncWorld(m_level.get(), m_task.get(), m_bird.get());
+    m_ui->syncWorld(m_level.get(), m_task.get(), m_bird.get(), m_tempWindField.get());
 
     const Letter *current = m_task->currentLetter();
     const QString targetAddress = current != nullptr ? current->targetAddress() : QString();
@@ -668,7 +866,9 @@ void Game::keyPressEvent(QKeyEvent *event)
     if (m_state == GameState::Running) {
         if (key == Qt::Key_Space) {
             if (!event->isAutoRepeat() && m_bird != nullptr) {
-                m_bird->flap();
+                if (m_bird->flap()) {
+                    m_audio.play(QStringLiteral("flap"));
+                }
             }
             event->accept();
             return;
@@ -676,6 +876,13 @@ void Game::keyPressEvent(QKeyEvent *event)
         if (key == Qt::Key_Q) {
             if (!event->isAutoRepeat()) {
                 requestDrop();
+            }
+            event->accept();
+            return;
+        }
+        if (key == Qt::Key_E) {
+            if (!event->isAutoRepeat()) {
+                requestReleaseWind();
             }
             event->accept();
             return;
@@ -701,6 +908,14 @@ void Game::keyPressEvent(QKeyEvent *event)
         if (key == Qt::Key_Escape) {
             if (!event->isAutoRepeat()) {
                 togglePause();
+            }
+            event->accept();
+            return;
+        }
+    } else if (m_state == GameState::Help) {
+        if (key == Qt::Key_Escape) {
+            if (!event->isAutoRepeat()) {
+                onHelpClosed();
             }
             event->accept();
             return;
@@ -774,10 +989,62 @@ void Game::updateHorizontalInput()
     m_bird->setHorizontalInput(input);
 }
 
-void Game::onStartGame()
+void Game::onLevelSelected(int levelId)
 {
     if (m_state == GameState::MainMenu) {
-        startLevel(1);
+        startLevel(levelId);
+    }
+}
+
+void Game::onHelpRequested()
+{
+    if (m_state != GameState::MainMenu && m_state != GameState::Paused) {
+        return;
+    }
+    m_stateBeforeHelp = m_state;
+    m_state = GameState::Help;
+    if (m_ui != nullptr) {
+        m_ui->showHelp();
+    }
+    setFocus();
+}
+
+void Game::onHelpClosed()
+{
+    if (m_state != GameState::Help) {
+        return;
+    }
+
+    if (m_stateBeforeHelp == GameState::Paused) {
+        m_state = GameState::Paused;
+        if (m_ui != nullptr) {
+            m_ui->showPause();
+        }
+    } else {
+        m_state = GameState::MainMenu;
+        if (m_ui != nullptr) {
+            m_ui->showMainMenu(m_saveData.unlockedLevel(), m_saveData.bestScores());
+        }
+    }
+    setFocus();
+}
+
+void Game::onSoundToggleRequested()
+{
+    const bool enabled = !m_audio.isEnabled();
+    m_audio.setEnabled(enabled);
+    m_saveData.setSoundEnabled(enabled);
+    const bool saved = m_saveData.save(&m_storage);
+
+    if (m_ui != nullptr) {
+        m_ui->setSoundEnabled(enabled);
+        if (!saved) {
+            m_ui->showHint(QStringLiteral("音效设置已切换，但存档写入失败：%1")
+                               .arg(m_saveData.lastError()));
+        }
+    }
+    if (enabled) {
+        m_audio.play(QStringLiteral("ui_click"));
     }
 }
 
@@ -824,5 +1091,8 @@ void Game::onMainMenu()
 
 void Game::onQuit()
 {
+    if (!m_saveData.isWriteBlocked()) {
+        m_saveData.save(&m_storage);
+    }
     close();
 }

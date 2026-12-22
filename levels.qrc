@@ -1,5 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file>levels/level1.json</file>
+        <file>levels/level2.json</file>
+        <file>levels/level3.json</file>
     </qresource>
 </RCC>

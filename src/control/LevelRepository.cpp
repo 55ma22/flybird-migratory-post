@@ -312,12 +312,116 @@ std::unique_ptr<Level> LevelRepository::load(int levelId, QString *error) const
         }
     }
 
+    std::vector<std::unique_ptr<WindSource>> windSources;
+    QSet<QString> windSourceIds;
+    const QJsonValue windValue = root.value(QStringLiteral("windSources"));
+    if (!windValue.isArray()) {
+        setError(error, QStringLiteral("缺少 windSources 数组"));
+        return nullptr;
+    }
+    const QJsonArray windArray = windValue.toArray();
+    if (windArray.size() < 1 || windArray.size() > 2) {
+        setError(error, QStringLiteral("每关必须有 1～2 个风源"));
+        return nullptr;
+    }
+    for (const QJsonValue &entry : windArray) {
+        if (!entry.isObject()) {
+            setError(error, QStringLiteral("windSources 中存在非对象条目"));
+            return nullptr;
+        }
+        const QJsonObject object = entry.toObject();
+        QString id;
+        if (!readString(object, QStringLiteral("id"), id) || id.isEmpty()) {
+            setError(error, QStringLiteral("风源缺少 id"));
+            return nullptr;
+        }
+        if (windSourceIds.contains(id)) {
+            setError(error, QStringLiteral("风源 id 重复：%1").arg(id));
+            return nullptr;
+        }
+        windSourceIds.insert(id);
+
+        const QJsonValue markerValue = object.value(QStringLiteral("marker"));
+        if (!markerValue.isObject()) {
+            setError(error, QStringLiteral("风源 %1 缺少 marker 配置").arg(id));
+            return nullptr;
+        }
+        qreal markerX = 0.0;
+        qreal markerY = 0.0;
+        if (!readNumber(markerValue.toObject(), QStringLiteral("x"), markerX)
+            || !readNumber(markerValue.toObject(), QStringLiteral("y"), markerY)) {
+            setError(error, QStringLiteral("风源 %1 的 marker 缺少 x 或 y").arg(id));
+            return nullptr;
+        }
+        if (markerX < 0.0 || markerX > worldWidth
+            || markerY < 0.0 || markerY > worldHeight) {
+            setError(error, QStringLiteral("风源 %1 的 marker 超出世界范围").arg(id));
+            return nullptr;
+        }
+
+        qreal radius = GameConstants::WindSourceCollectRadius;
+        if (object.contains(QStringLiteral("radius"))) {
+            if (!readNumber(object, QStringLiteral("radius"), radius) || radius <= 0.0) {
+                setError(error, QStringLiteral("风源 %1 的 radius 无效").arg(id));
+                return nullptr;
+            }
+        }
+
+        qreal refresh = GameConstants::WindSourceRefreshSeconds;
+        if (object.contains(QStringLiteral("refreshSeconds"))) {
+            if (!readNumber(object, QStringLiteral("refreshSeconds"), refresh) || refresh <= 0.0) {
+                setError(error, QStringLiteral("风源 %1 的 refreshSeconds 无效").arg(id));
+                return nullptr;
+            }
+        }
+
+        const QJsonValue fieldValue = object.value(QStringLiteral("field"));
+        if (!fieldValue.isObject()) {
+            setError(error, QStringLiteral("风源 %1 缺少 field 配置").arg(id));
+            return nullptr;
+        }
+        const QJsonObject fieldObject = fieldValue.toObject();
+        qreal fieldX = 0.0;
+        qreal fieldY = 0.0;
+        if (!readNumber(fieldObject, QStringLiteral("x"), fieldX)
+            || !readNumber(fieldObject, QStringLiteral("y"), fieldY)) {
+            setError(error, QStringLiteral("风源 %1 的 field 缺少 x 或 y").arg(id));
+            return nullptr;
+        }
+        qreal fieldWidth = GameConstants::WindFieldWidth;
+        qreal fieldHeight = GameConstants::WindFieldHeight;
+        if (fieldObject.contains(QStringLiteral("width"))) {
+            if (!readNumber(fieldObject, QStringLiteral("width"), fieldWidth) || fieldWidth <= 0.0) {
+                setError(error, QStringLiteral("风源 %1 的 field 宽度无效").arg(id));
+                return nullptr;
+            }
+        }
+        if (fieldObject.contains(QStringLiteral("height"))) {
+            if (!readNumber(fieldObject, QStringLiteral("height"), fieldHeight) || fieldHeight <= 0.0) {
+                setError(error, QStringLiteral("风源 %1 的 field 高度无效").arg(id));
+                return nullptr;
+            }
+        }
+        const QRectF fieldRect(fieldX, fieldY, fieldWidth, fieldHeight);
+        if (!withinWorld(fieldRect, worldSize)) {
+            setError(error, QStringLiteral("风源 %1 的 field 超出世界范围").arg(id));
+            return nullptr;
+        }
+
+        const WindField fixedField(fieldRect, false);
+        windSources.push_back(std::make_unique<WindSource>(
+            id, QPointF(markerX, markerY), fixedField, radius, refresh));
+    }
+
     auto level = std::make_unique<Level>(levelId, name, worldSize, postOffice, birdStart);
     for (auto &mailbox : mailboxes) {
         level->addMailbox(std::move(mailbox));
     }
     for (auto &obstacle : obstacles) {
         level->addObstacle(std::move(obstacle));
+    }
+    for (auto &source : windSources) {
+        level->addWindSource(std::move(source));
     }
     for (auto it = recoveryPoints.constBegin(); it != recoveryPoints.constEnd(); ++it) {
         level->addRecoveryPoint(it.key(), it.value());

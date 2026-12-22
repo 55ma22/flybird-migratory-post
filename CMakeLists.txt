@@ -19,9 +19,13 @@ set(FLYBIRD_CORE_SOURCES
     src/domain/Mailbox.cpp
     src/domain/StaticObstacle.cpp
     src/domain/Level.cpp
+    src/domain/WindField.cpp
+    src/domain/WindSource.cpp
     src/control/GameClock.cpp
     src/control/LevelRepository.cpp
     src/control/ScoreCounter.cpp
+    src/control/SaveData.cpp
+    src/storage/JsonFileStorage.cpp
 )
 
 add_library(FlyBirdCore STATIC ${FLYBIRD_CORE_SOURCES})
@@ -35,11 +39,13 @@ set(FLYBIRD_SHELL_SOURCES
     src/presentation/GameUi.cpp
     src/presentation/ResourceManager.h
     src/presentation/ResourceManager.cpp
+    src/presentation/AudioManager.h
+    src/presentation/AudioManager.cpp
 )
 
 add_library(FlyBirdShell STATIC ${FLYBIRD_SHELL_SOURCES})
 target_include_directories(FlyBirdShell PUBLIC src)
-target_link_libraries(FlyBirdShell PUBLIC FlyBirdCore Qt6::Widgets)
+target_link_libraries(FlyBirdShell PUBLIC FlyBirdCore Qt6::Widgets Qt6::Multimedia)
 
 qt_add_executable(FlyBird
     src/main.cpp
@@ -72,6 +78,15 @@ add_core_test(tst_level tests/tst_level.cpp)
 target_sources(tst_level PRIVATE levels.qrc)
 add_core_test(tst_score tests/tst_score.cpp)
 add_core_test(tst_clock tests/tst_clock.cpp)
+add_core_test(tst_wind tests/tst_wind.cpp)
+add_core_test(tst_save tests/tst_save.cpp)
+
+qt_add_executable(tst_audio
+    tests/tst_audio.cpp
+    resources.qrc
+)
+target_link_libraries(tst_audio PRIVATE FlyBirdShell Qt6::Test)
+add_test(NAME tst_audio COMMAND tst_audio)
 
 qt_add_executable(tst_game_ui
     tests/tst_game_ui.cpp

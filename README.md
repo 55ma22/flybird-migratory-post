@@ -4,13 +4,14 @@
 
 ## 当前状态
 
-- 阶段：**M1 主链实现完成**（主菜单、装载、飞行与碰撞、投信、落地回收、返航成功/时间耗尽失败、暂停/重试、基础 HUD）。当前 10 个 CTest 测试全部通过。
-- 已入库：需求/分析/设计基线文档、资源设计对接文档、美术资源与 Qt 资源清单、M1 源代码与测试。
-- 已实现：`FlyBirdCore`（领域 + 时钟 + 关卡读取 + 计分）、`FlyBirdShell`（Game/GameUi/ResourceManager）、`FlyBird` 可执行目标；临时第一关 JSON。
-- 下一步：M1 验收（对照正式需求与坐标表），随后进入 M2（风场、存档、音效、彩蛋、帮助、关卡选择）。
+- 阶段：**M2 主体实现完成**（M1 主链 + 风场、音效、存档、三关选关、帮助、音效与风力 HUD）。当前 13 个 CTest 测试全部通过。
+- 已入库：需求/分析/设计基线文档、资源设计对接文档、美术资源与 Qt 资源清单、M1/M2 源代码与测试。
+- 已实现：`FlyBirdCore`（领域 + 时钟 + 关卡读取 + 计分 + 存档）、`FlyBirdShell`（Game/GameUi/ResourceManager/AudioManager）、`FlyBird` 可执行目标；三关临时地图。
+- 视觉：小鸟显示放大为 **48×36**（碰撞盒仍为 24×18）；增加风场/风源、蓄风发光层、风力槽和音效开关。
+- 下一步：补需求 V1.1 后实现 18 个彩蛋（`EasterEggManager` 与 2 秒气泡），替换三关正式坐标并做最终验收。
 - 当前由一人推进开发；A/B 开发线暂不区分，后续分工时再拆。
-- 实现基线：以 [OOA V1.0](docs/baseline/OOA-v1.0.docx) 和 [OOD V1.0](docs/baseline/OOD-v1.0.docx) 为准；OOD 当前标注为“初稿，待评审”。M1 实现选择与偏差见 [m1-implementation.md](docs/dev/m1-implementation.md)。
-- **待补充**：需求规格说明书 V1.1（含 18 个彩蛋阈值、AT-01～AT-16）、三关精确坐标表。当前 `levels/level1.json` 是临时地图。缺口清单见 [open-questions.md](docs/dev/open-questions.md)。
+- 实现基线：以 [OOA V1.0](docs/baseline/OOA-v1.0.docx) 和 [OOD V1.0](docs/baseline/OOD-v1.0.docx) 为准；OOD 当前标注为“初稿，待评审”。M1/M2 实现选择与偏差见 [m1-implementation.md](docs/dev/m1-implementation.md) 和 [m2-implementation.md](docs/dev/m2-implementation.md)。
+- **待补充**：需求规格说明书 V1.1（含 18 个彩蛋阈值/台词、AT-01～AT-16）、三关精确坐标表。当前 `levels/level1.json`～`level3.json` 都是临时地图。缺口清单见 [open-questions.md](docs/dev/open-questions.md)。
 
 ## 仓库结构
 
@@ -19,21 +20,21 @@
 ├─ assets/                  # 正式运行资源（PNG + WAV），直接编译进 Qt 资源
 ├─ resources.qrc            # Qt 资源清单
 ├─ resource_manifest.json   # 资源元数据（逻辑尺寸、碰撞框、锚点等）
-├─ levels/level1.json       # M1 临时第一关配置（待正式坐标替换）
+├─ levels/level{1,2,3}.json # 三关临时配置（待正式坐标替换）
 ├─ levels.qrc               # 关卡资源清单
 ├─ art_source/              # 高清切图与概念设定图，仅供查阅，不参与编译
 ├─ CMakeLists.txt           # Qt 6.9 / C++17 工程（Core / Shell / App + 测试）
 ├─ src/
 │  ├─ main.cpp
-│  ├─ domain/               # Bird、Letter、DeliveryTask、Mailbox、Level 等
-│  ├─ control/              # Game、GameClock、LevelRepository、ScoreCounter
-│  ├─ presentation/         # GameUi、ResourceManager
-│  └─ storage/              # 存档（M2）
-├─ tests/                   # 领域单测、资源冒烟、UI 流程、端到端测试
+│  ├─ domain/               # Bird、Letter、DeliveryTask、Mailbox、Level、Wind* 等
+│  ├─ control/              # Game、GameClock、LevelRepository、ScoreCounter、SaveData
+│  ├─ presentation/         # GameUi、ResourceManager、AudioManager
+│  └─ storage/              # ISaveStorage、JsonFileStorage
+├─ tests/                   # 领域单测、资源冒烟、风场/存档/音效测试、UI 与端到端测试
 ├─ docs/
 │  ├─ baseline/             # OOA、OOD、资源对接、资源包说明
 │  ├─ reference/            # 旧版需求 V1.0、角色分配表（仅历史参考）
-│  └─ dev/                  # 开发约定、构建环境、待确认事项、M1 实现记录
+│  └─ dev/                  # 开发约定、构建环境、待确认事项、M1/M2 实现记录
 ├─ .gitignore
 ├─ .gitattributes
 └─ README.md
@@ -49,6 +50,7 @@
 | 资源包说明 | [docs/baseline/resource-package-readme.md](docs/baseline/resource-package-readme.md) | `assets/`、`assets_hd/`、`design_reference/` 的用途 |
 | 需求规格说明书 V1.0 | [docs/reference/SRS-v1.0.doc](docs/reference/SRS-v1.0.doc) | 旧版，仅作历史参考；当前实现基线为 V1.1（待补） |
 | M1 实现记录 | [docs/dev/m1-implementation.md](docs/dev/m1-implementation.md) | 已完成范围、行为约定、OOD 偏差、临时坐标与测试 |
+| M2 实现记录 | [docs/dev/m2-implementation.md](docs/dev/m2-implementation.md) | 风场、音效、存档、选关、帮助、测试与待确认项 |
 | 本机构建环境 | [docs/dev/local-build-environment.md](docs/dev/local-build-environment.md) | Qt/CMake 路径、ASCII 构建入口和命令 |
 
 ## 构建环境
@@ -57,8 +59,8 @@
 - Qt：6.9.2（MinGW 64-bit，含 QtMultimedia）
 - 编译器：MinGW 13.1.0
 - 构建：CMake 3.30.5 + Ninja 1.12.1，C++17
-- 目标名：`FlyBird`、`FlyBirdCore`、`FlyBirdShell` 及 10 个测试目标；窗口标题：`候鸟邮局`
-- 存档：`%LOCALAPPDATA%\MigratoryPost\save.json`（M2 实现，见 OOD）
+- 目标名：`FlyBird`、`FlyBirdCore`、`FlyBirdShell` 及 13 个测试目标；窗口标题：`候鸟邮局`
+- 存档：`%LOCALAPPDATA%\MigratoryPost\save.json`（M2 已实现）
 
 本机已安装上述工具链。由于本机 CMake 在中文路径下会崩溃，源码通过 ASCII 目录链接 `D:\flybird-dev\src` 构建，工具链位于 `D:\flybird-dev`。完整路径、构建命令和注意事项见 [local-build-environment.md](docs/dev/local-build-environment.md)。当前未安装 Qt Creator，命令行构建已验证可用。
 

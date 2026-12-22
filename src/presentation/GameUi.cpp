@@ -1,5 +1,6 @@
 #include "GameUi.h"
 
+#include "AudioManager.h"
 #include "ResourceManager.h"
 
 #include "domain/Bird.h"
@@ -9,6 +10,8 @@
 #include "domain/Letter.h"
 #include "domain/Mailbox.h"
 #include "domain/StaticObstacle.h"
+#include "domain/WindField.h"
+#include "domain/WindSource.h"
 
 #include <QCheckBox>
 #include <QColor>
@@ -20,6 +23,7 @@
 #include <QGraphicsView>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QLayout>
 #include <QPushButton>
@@ -85,24 +89,28 @@ QString letterResourcePath(const QString &id)
 QString controlHintText()
 {
     return QStringLiteral(
-        "A/D 移动 · 空格 振翅 · 1/2/3 选信 · Q 投信\n"
+        "A/D 移动 · 空格 振翅 · 1/2/3 选信 · Q 投信 · E 释放风力\n"
         "靠近落地信自动回收 · Esc 暂停");
 }
 
 } // namespace
 
-GameUi::GameUi(QGraphicsView *view, ResourceManager *resources, QObject *parent)
+GameUi::GameUi(QGraphicsView *view, ResourceManager *resources, AudioManager *audio,
+               QObject *parent)
     : QObject(parent)
     , m_view(view)
     , m_resources(resources)
+    , m_audio(audio)
 {
     Q_ASSERT(m_view != nullptr);
     Q_ASSERT(m_resources != nullptr);
+    Q_ASSERT(m_audio != nullptr);
 
     buildOverlay();
     applyStyle();
     hideAllPanels();
     setHudVisible(false);
+    setSoundEnabled(m_soundEnabled);
 
     m_hintTimer = new QTimer(this);
     m_hintTimer->setSingleShot(true);
@@ -154,6 +162,11 @@ QPushButton *GameUi::makeButton(const QString &text)
     button->setCursor(Qt::PointingHandCursor);
     button->setMinimumHeight(38);
     button->setAutoDefault(false);
+    connect(button, &QPushButton::clicked, this, [this]() {
+        if (m_audio != nullptr) {
+            m_audio->play(QStringLiteral("ui_click"));
+        }
+    });
     return button;
 }
 
@@ -189,7 +202,31 @@ void GameUi::buildOverlay()
         label->setObjectName(QStringLiteral("hudLabel"));
         hudLayout->addWidget(label);
     }
+
+    m_windIcon = new QLabel;
+    m_windIcon->setObjectName(QStringLiteral("hudWindIcon"));
+    m_windIcon->setFixedSize(24, 24);
+    m_windIcon->setToolTip(QStringLiteral("储存风力：0 / 1"));
+    m_windIcon->setPixmap(m_resources->pixmap(QStringLiteral(":/assets/ui/icon_wind_empty.png"))
+                              .scaled(24, 24, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    hudLayout->addWidget(m_windIcon);
+
     hudLayout->addStretch(1);
+
+    m_hudSoundButton = new QPushButton;
+    m_hudSoundButton->setObjectName(QStringLiteral("hudSoundButton"));
+    m_hudSoundButton->setFocusPolicy(Qt::NoFocus);
+    m_hudSoundButton->setCursor(Qt::PointingHandCursor);
+    m_hudSoundButton->setFixedSize(28, 28);
+    m_hudSoundButton->setIconSize(QSize(24, 24));
+    m_hudSoundButton->setToolTip(QStringLiteral("切换音效"));
+    connect(m_hudSoundButton, &QPushButton::clicked, this, [this]() {
+        if (m_audio != nullptr) {
+            m_audio->play(QStringLiteral("ui_click"));
+        }
+        emit soundToggleRequested();
+    });
+    hudLayout->addWidget(m_hudSoundButton);
     rootLayout->addWidget(m_hudBar);
 
     m_centerArea = new QWidget(m_overlay);
@@ -204,11 +241,13 @@ void GameUi::buildOverlay()
     buildLoadoutPanel();
     buildPausePanel();
     buildResultPanel();
+    buildHelpPanel();
 
     centerLayout->addWidget(m_menuPanel, 0, 0, Qt::AlignCenter);
     centerLayout->addWidget(m_loadoutPanel, 0, 0, Qt::AlignCenter);
     centerLayout->addWidget(m_pausePanel, 0, 0, Qt::AlignCenter);
     centerLayout->addWidget(m_resultPanel, 0, 0, Qt::AlignCenter);
+    centerLayout->addWidget(m_helpPanel, 0, 0, Qt::AlignCenter);
     rootLayout->addWidget(m_centerArea, 1);
 
     m_hintBar = new QFrame(m_overlay);
@@ -227,26 +266,26 @@ void GameUi::buildMenuPanel()
 {
     m_menuPanel = new QFrame;
     m_menuPanel->setObjectName(QStringLiteral("panel"));
-    m_menuPanel->setMinimumWidth(460);
-    m_menuPanel->setMaximumWidth(560);
+    m_menuPanel->setMinimumWidth(500);
+    m_menuPanel->setMaximumWidth(600);
 
     auto *layout = new QVBoxLayout(m_menuPanel);
-    layout->setContentsMargins(38, 32, 38, 32);
-    layout->setSpacing(14);
+    layout->setContentsMargins(38, 28, 38, 28);
+    layout->setSpacing(11);
 
     layout->addWidget(makeTitle(QStringLiteral("候鸟邮局")));
 
-    auto *subtitle = makeBodyLabel(QStringLiteral("FlyBird · 第 1 关 晨曦海滨"));
+    auto *subtitle = makeBodyLabel(QStringLiteral("FlyBird · 三关配送挑战"));
     subtitle->setObjectName(QStringLiteral("subtitle"));
     subtitle->setAlignment(Qt::AlignCenter);
     layout->addWidget(subtitle);
 
     auto *intro = makeBodyLabel(QStringLiteral(
         "三封信，三只邮箱，一次返航。\n"
-        "把信送到对应邮箱，并在 180 秒内飞回邮局。\n"
-        "A/D 移动 · 空格振翅 · 1/2/3 选信 · Q 投信"));
+        "在 180 秒内把信送到对应邮箱，再飞回邮局。\n"
+        "首次成功即可解锁下一关。"));
     intro->setAlignment(Qt::AlignCenter);
-    layout->addSpacing(6);
+    layout->addSpacing(2);
     layout->addWidget(intro);
 
     m_menuMessage = new QLabel;
@@ -256,12 +295,35 @@ void GameUi::buildMenuPanel()
     m_menuMessage->hide();
     layout->addWidget(m_menuMessage);
 
-    auto *startButton = makeButton(QStringLiteral("开始游戏"));
+    auto *levelTitle = makeBodyLabel(QStringLiteral("选择关卡"));
+    levelTitle->setObjectName(QStringLiteral("subtitle"));
+    levelTitle->setAlignment(Qt::AlignCenter);
+    layout->addWidget(levelTitle);
+
+    for (int i = 0; i < 3; ++i) {
+        QPushButton *button = makeButton(QString());
+        button->setObjectName(QStringLiteral("levelButton%1").arg(i + 1));
+        m_levelButtons.append(button);
+        const int levelId = i + 1;
+        connect(button, &QPushButton::clicked, this, [this, levelId]() {
+            emit levelSelected(levelId);
+        });
+        layout->addWidget(button);
+    }
+
+    auto *secondaryRow = new QHBoxLayout;
+    secondaryRow->setSpacing(10);
+    m_menuHelpButton = makeButton(QStringLiteral("查看玩法"));
+    m_menuSoundButton = makeButton(QStringLiteral("音效：开"));
+    m_menuSoundButton->setIconSize(QSize(24, 24));
+    secondaryRow->addWidget(m_menuHelpButton);
+    secondaryRow->addWidget(m_menuSoundButton);
+    layout->addLayout(secondaryRow);
+    connect(m_menuHelpButton, &QPushButton::clicked, this, &GameUi::helpRequested);
+    connect(m_menuSoundButton, &QPushButton::clicked, this, &GameUi::soundToggleRequested);
+
     auto *quitButton = makeButton(QStringLiteral("退出游戏"));
-    connect(startButton, &QPushButton::clicked, this, &GameUi::startGameRequested);
     connect(quitButton, &QPushButton::clicked, this, &GameUi::quitRequested);
-    layout->addSpacing(6);
-    layout->addWidget(startButton);
     layout->addWidget(quitButton);
 }
 
@@ -336,14 +398,17 @@ void GameUi::buildPausePanel()
     layout->addWidget(m_pauseInfo);
 
     auto *resumeButton = makeButton(QStringLiteral("继续游戏"));
+    m_pauseHelpButton = makeButton(QStringLiteral("查看玩法"));
     auto *retryButton = makeButton(QStringLiteral("重试本关"));
     auto *quitButton = makeButton(QStringLiteral("退出游戏"));
     connect(resumeButton, &QPushButton::clicked, this, &GameUi::resumeRequested);
+    connect(m_pauseHelpButton, &QPushButton::clicked, this, &GameUi::helpRequested);
     connect(retryButton, &QPushButton::clicked, this, &GameUi::retryRequested);
     connect(quitButton, &QPushButton::clicked, this, &GameUi::quitRequested);
 
     layout->addSpacing(6);
     layout->addWidget(resumeButton);
+    layout->addWidget(m_pauseHelpButton);
     layout->addWidget(retryButton);
     layout->addWidget(quitButton);
 }
@@ -384,6 +449,40 @@ void GameUi::buildResultPanel()
     layout->addWidget(quitButton);
 }
 
+void GameUi::buildHelpPanel()
+{
+    m_helpPanel = new QFrame;
+    m_helpPanel->setObjectName(QStringLiteral("panel"));
+    m_helpPanel->setMinimumWidth(560);
+    m_helpPanel->setMaximumWidth(700);
+
+    auto *layout = new QVBoxLayout(m_helpPanel);
+    layout->setContentsMargins(34, 26, 34, 26);
+    layout->setSpacing(12);
+
+    layout->addWidget(makeTitle(QStringLiteral("玩法说明")));
+
+    auto *helpText = makeBodyLabel(QStringLiteral(
+        "【操作】\n"
+        "A/D 左右移动，空格振翅，1/2/3 选择携带中的信，Q 投信，E 释放风力，Esc 暂停。\n"
+        "【目标】\n"
+        "每关有三封信和对应邮箱。装载 1～3 封，送达后飞回邮局即成功；补装不会重置计时。\n"
+        "【时间与碰撞】\n"
+        "限时 180 秒。撞到硬障碍或世界上下边界时，每次新接触扣 5 秒；时间耗尽先判负。\n"
+        "【回收】\n"
+        "信件落地 0.5 秒后，小鸟靠近 48 以内会自动回收；落在不可达表面的信件会移到回收点。\n"
+        "【风力】\n"
+        "靠近风源可储存一次风力。按 E 在身下释放 4 秒临时上升气流；风源 8 秒后恢复；已有临时风场时不能释放。\n"
+        "【计分】\n"
+        "成功得分 = 300 + 剩余整秒数。每关保存最高分，首次成功解锁下一关。"));
+    helpText->setObjectName(QStringLiteral("helpText"));
+    layout->addWidget(helpText);
+
+    m_helpBackButton = makeButton(QStringLiteral("返回"));
+    connect(m_helpBackButton, &QPushButton::clicked, this, &GameUi::helpClosed);
+    layout->addWidget(m_helpBackButton);
+}
+
 void GameUi::applyStyle()
 {
     m_overlay->setStyleSheet(QStringLiteral(
@@ -397,6 +496,7 @@ void GameUi::applyStyle()
         "QLabel#hudLabel { font-size: 14px; color: #f6f2e7; }"
         "QLabel#hintLabel { font-size: 13px; color: #d6e3ec; }"
         "QLabel#loadoutInfo { font-size: 14px; color: #d6e3ec; }"
+        "QLabel#helpText { font-size: 14px; color: #d6e3ec; }"
         "QLabel#menuMessage { color: #ffb0b0; }"
         "QLabel#resultScore { font-size: 22px; font-weight: 600; color: #ffe7b3; }"
         "QPushButton { background-color: #f4dfc0; color: #22303a; border: none; border-radius: 9px; "
@@ -404,11 +504,13 @@ void GameUi::applyStyle()
         "QPushButton:hover { background-color: #fff0d7; }"
         "QPushButton:pressed { background-color: #e7cba5; }"
         "QPushButton:disabled { background-color: #7f8b95; color: #d6dde2; }"
+        "QPushButton#hudSoundButton { background: transparent; border: none; padding: 0; }"
+        "QPushButton#hudSoundButton:hover { background-color: rgba(255, 255, 255, 32); border-radius: 7px; }"
         "QCheckBox { color: #f3ede0; spacing: 6px; font-size: 14px; }"
     ));
 }
 
-void GameUi::showMainMenu()
+void GameUi::showMainMenu(int unlockedLevel, const std::array<int, 3> &bestScores)
 {
     m_hintTimer->stop();
     m_hintBar->hide();
@@ -416,9 +518,73 @@ void GameUi::showMainMenu()
     m_menuMessage->hide();
     hideAllPanels();
     setHudVisible(false);
+    updateLevelButtons(unlockedLevel, bestScores);
     m_menuBackdrop->show();
     m_menuPanel->show();
     relayout();
+}
+
+void GameUi::showHelp()
+{
+    m_hintTimer->stop();
+    m_hintBar->hide();
+    hideAllPanels();
+    setHudVisible(false);
+    m_menuBackdrop->show();
+    m_helpPanel->show();
+    relayout();
+}
+
+void GameUi::setSoundEnabled(bool enabled)
+{
+    m_soundEnabled = enabled;
+    const QIcon icon(m_resources->pixmap(enabled
+                                              ? QStringLiteral(":/assets/ui/icon_sound_on.png")
+                                              : QStringLiteral(":/assets/ui/icon_sound_off.png")));
+
+    if (m_hudSoundButton != nullptr) {
+        m_hudSoundButton->setIcon(icon);
+        m_hudSoundButton->setProperty("soundEnabled", enabled);
+        m_hudSoundButton->setToolTip(enabled ? QStringLiteral("关闭音效") : QStringLiteral("开启音效"));
+    }
+    if (m_menuSoundButton != nullptr) {
+        m_menuSoundButton->setIcon(icon);
+        m_menuSoundButton->setIconSize(QSize(24, 24));
+        m_menuSoundButton->setText(enabled ? QStringLiteral("音效：开")
+                                           : QStringLiteral("音效：关"));
+    }
+}
+
+void GameUi::updateLevelButtons(int unlockedLevel, const std::array<int, 3> &bestScores)
+{
+    const QStringList names = {
+        QStringLiteral("晨曦海滨"),
+        QStringLiteral("青山古镇峡谷"),
+        QStringLiteral("暮色灯塔悬崖"),
+    };
+
+    for (int i = 0; i < m_levelButtons.size() && i < 3; ++i) {
+        QPushButton *button = m_levelButtons.at(i);
+        if (button == nullptr) {
+            continue;
+        }
+        const int level = i + 1;
+        const bool unlocked = level <= unlockedLevel;
+        const int best = bestScores[static_cast<std::size_t>(i)];
+
+        QString text = QStringLiteral("第 %1 关 · %2").arg(level).arg(names.at(i));
+        if (!unlocked) {
+            text += QStringLiteral("（未解锁）");
+        } else if (best > 0) {
+            text += QStringLiteral("（最高 %1）").arg(best);
+        } else {
+            text += QStringLiteral("（最高 —）");
+        }
+
+        button->setText(text);
+        button->setEnabled(unlocked);
+        button->setProperty("unlocked", unlocked);
+    }
 }
 
 void GameUi::showLoadout(const Level *level, const DeliveryTask *task)
@@ -458,13 +624,21 @@ void GameUi::showStatusBar(int score, qreal remainingTime, int carriedCount,
                            bool hasStoredWind, const QString &targetAddress,
                            int deliveredCount)
 {
-    Q_UNUSED(hasStoredWind);
-
     hideAllPanels();
     setHudVisible(true);
     if (!m_hintTimer->isActive()) {
         m_hintBar->hide();
     }
+
+    m_windIcon->setPixmap(
+        m_resources->pixmap(hasStoredWind
+                                ? QStringLiteral(":/assets/ui/icon_wind_stored.png")
+                                : QStringLiteral(":/assets/ui/icon_wind_empty.png"))
+            .scaled(24, 24, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    m_windIcon->setProperty("windStored", hasStoredWind);
+    m_windIcon->setToolTip(hasStoredWind
+                               ? QStringLiteral("已储存风力：按 E 释放临时上升气流")
+                               : QStringLiteral("未储存风力：靠近风源时自动收集"));
 
     m_scoreLabel->setText(QStringLiteral("得分 %1").arg(score));
     m_timeLabel->setText(QStringLiteral("剩余 %1s")
@@ -586,6 +760,9 @@ void GameUi::rebuildLoadoutRows(const Level *level, const DeliveryTask *task)
             auto *check = new QCheckBox(QStringLiteral("装载"));
             check->setFocusPolicy(Qt::NoFocus);
             connect(check, &QCheckBox::toggled, this, [this]() {
+                if (m_audio != nullptr) {
+                    m_audio->play(QStringLiteral("ui_click"));
+                }
                 updateLoadoutButtons();
             });
             rowLayout->addWidget(check);
@@ -642,6 +819,9 @@ void GameUi::hideAllPanels()
     if (m_resultPanel != nullptr) {
         m_resultPanel->hide();
     }
+    if (m_helpPanel != nullptr) {
+        m_helpPanel->hide();
+    }
 }
 
 void GameUi::setHudVisible(bool visible)
@@ -688,13 +868,18 @@ void GameUi::clearWorld()
     m_worldItems.clear();
     m_letterItems.clear();
     m_mailboxItems.clear();
+    m_windSourceItems.clear();
     m_birdItem = nullptr;
+    m_birdGlowItem = nullptr;
+    m_tempWindFieldItem = nullptr;
+    m_birdPose.clear();
     m_level = nullptr;
     m_task = nullptr;
     m_bird = nullptr;
 }
 
-void GameUi::syncWorld(const Level *level, const DeliveryTask *task, const Bird *bird)
+void GameUi::syncWorld(const Level *level, const DeliveryTask *task, const Bird *bird,
+                       const WindField *tempWindField)
 {
     if (level == nullptr || task == nullptr || bird == nullptr) {
         clearWorld();
@@ -703,12 +888,13 @@ void GameUi::syncWorld(const Level *level, const DeliveryTask *task, const Bird 
 
     if (m_level != level || m_task != task || m_bird != bird) {
         clearWorld();
-        buildWorld(level, task, bird);
+        buildWorld(level, task, bird, tempWindField);
     }
-    updateWorld(level, task, bird);
+    updateWorld(level, task, bird, tempWindField);
 }
 
-void GameUi::buildWorld(const Level *level, const DeliveryTask *task, const Bird *bird)
+void GameUi::buildWorld(const Level *level, const DeliveryTask *task, const Bird *bird,
+                        const WindField *tempWindField)
 {
     if (m_scene == nullptr) {
         return;
@@ -721,6 +907,18 @@ void GameUi::buildWorld(const Level *level, const DeliveryTask *task, const Bird
     const QRectF worldRect(0.0, 0.0, level->worldWidth(), level->worldHeight());
     QString backgroundPath = QStringLiteral(":/assets/level/bg_level_%1.png").arg(level->levelId());
     addWorldItem(createPixmapItem(m_resources->pixmap(backgroundPath), worldRect, -100.0));
+
+    const QString fixedFieldPath = QStringLiteral(":/assets/wind/wind_field_fixed.png");
+    for (const auto &source : level->windSources()) {
+        addWorldItem(createCenteredPixmapItem(m_resources->pixmap(fixedFieldPath),
+                                              source->fixedField().center(), -90.0));
+    }
+
+    m_tempWindFieldItem = createCenteredPixmapItem(
+        m_resources->pixmap(QStringLiteral(":/assets/wind/wind_field_temp.png")),
+        QPointF(0.0, 0.0), -89.0);
+    addWorldItem(m_tempWindFieldItem);
+    m_tempWindFieldItem->hide();
 
     addWorldItem(createPixmapItem(m_resources->pixmap(QStringLiteral(":/assets/level/post_office_zone.png")),
                                   level->postOfficeArea(), -20.0));
@@ -761,6 +959,14 @@ void GameUi::buildWorld(const Level *level, const DeliveryTask *task, const Bird
         m_mailboxItems.insert(mailbox->address(), item);
     }
 
+    const QString availableSourcePath = QStringLiteral(":/assets/wind/wind_source_available.png");
+    for (const auto &source : level->windSources()) {
+        QGraphicsPixmapItem *item = createCenteredPixmapItem(
+            m_resources->pixmap(availableSourcePath), source->markerPosition(), -3.0);
+        addWorldItem(item);
+        m_windSourceItems.insert(source->id(), item);
+    }
+
     for (const auto &letter : task->letters()) {
         QGraphicsPixmapItem *item = createCenteredPixmapItem(
             m_resources->pixmap(letterResourcePath(letter->id())), QPointF(0.0, 0.0), 0.0);
@@ -769,12 +975,23 @@ void GameUi::buildWorld(const Level *level, const DeliveryTask *task, const Bird
         m_letterItems.insert(letter->id(), item);
     }
 
-    const QString birdPath = QStringLiteral(":/assets/bird/bird_idle.png");
-    m_birdItem = createCenteredPixmapItem(m_resources->pixmap(birdPath), bird->position(), 10.0);
+    m_birdGlowItem = createCenteredPixmapItem(birdPixmap(QStringLiteral("wind_glow")),
+                                              bird->position(), 9.0);
+    addWorldItem(m_birdGlowItem);
+    m_birdGlowItem->hide();
+
+    m_birdPose = QStringLiteral("idle");
+    m_birdItem = createCenteredPixmapItem(birdPixmap(m_birdPose), bird->position(), 10.0);
     addWorldItem(m_birdItem);
+
+    if (tempWindField != nullptr && !tempWindField->isExpired()) {
+        m_tempWindFieldItem->setPos(tempWindField->center());
+        m_tempWindFieldItem->show();
+    }
 }
 
-void GameUi::updateWorld(const Level *level, const DeliveryTask *task, const Bird *bird)
+void GameUi::updateWorld(const Level *level, const DeliveryTask *task, const Bird *bird,
+                         const WindField *tempWindField)
 {
     Q_UNUSED(level);
 
@@ -793,25 +1010,53 @@ void GameUi::updateWorld(const Level *level, const DeliveryTask *task, const Bir
     }
 
     if (m_birdItem != nullptr) {
-        const QString path = QStringLiteral(":/assets/bird/bird_%1.png").arg(
-            [&bird]() -> QString {
-                if (bird->flapCooldown() > 0.04) {
-                    return QStringLiteral("flap_up");
-                }
-                if (qAbs(bird->velocity().x()) < 0.5 && qAbs(bird->velocity().y()) < 0.5) {
-                    return QStringLiteral("idle");
-                }
-                if (bird->velocity().y() > 50.0) {
-                    return QStringLiteral("flap_down");
-                }
-                return QStringLiteral("glide");
-            }());
-        m_birdItem->setPixmap(m_resources->pixmap(path));
+        const QString pose = [&bird]() -> QString {
+            if (bird->flapCooldown() > 0.04) {
+                return QStringLiteral("flap_up");
+            }
+            if (qAbs(bird->velocity().x()) < 0.5 && qAbs(bird->velocity().y()) < 0.5) {
+                return QStringLiteral("idle");
+            }
+            if (bird->velocity().y() > 50.0) {
+                return QStringLiteral("flap_down");
+            }
+            return QStringLiteral("glide");
+        }();
+
+        if (m_birdPose != pose) {
+            m_birdPose = pose;
+            m_birdItem->setPixmap(birdPixmap(pose));
+        }
+        m_birdItem->setVisible(true);
         m_birdItem->setPos(bird->position());
         m_birdItem->setTransform(QTransform::fromScale(bird->direction(), 1.0));
+
+        if (m_birdGlowItem != nullptr) {
+            m_birdGlowItem->setVisible(bird->hasStoredWind());
+            m_birdGlowItem->setPos(bird->position());
+            m_birdGlowItem->setTransform(QTransform::fromScale(bird->direction(), 1.0));
+        }
+    }
+
+    if (m_tempWindFieldItem != nullptr) {
+        const bool visible = tempWindField != nullptr && !tempWindField->isExpired();
+        m_tempWindFieldItem->setVisible(visible);
+        if (visible) {
+            m_tempWindFieldItem->setPos(tempWindField->center());
+        }
     }
 
     if (m_level != nullptr) {
+        const QString availablePath = QStringLiteral(":/assets/wind/wind_source_available.png");
+        const QString cooldownPath = QStringLiteral(":/assets/wind/wind_source_cooldown.png");
+        for (const auto &source : m_level->windSources()) {
+            QGraphicsPixmapItem *item = m_windSourceItems.value(source->id(), nullptr);
+            if (item == nullptr) {
+                continue;
+            }
+            item->setPixmap(m_resources->pixmap(source->isAvailable() ? availablePath : cooldownPath));
+        }
+
         for (const auto &mailbox : m_level->mailboxes()) {
             QGraphicsPixmapItem *item = m_mailboxItems.value(mailbox->address(), nullptr);
             if (item == nullptr) {
@@ -824,6 +1069,16 @@ void GameUi::updateWorld(const Level *level, const DeliveryTask *task, const Bir
             item->setPixmap(m_resources->pixmap(path));
         }
     }
+}
+
+QPixmap GameUi::birdPixmap(const QString &pose) const
+{
+    const QPixmap source = m_resources->pixmap(
+        QStringLiteral(":/assets/bird/bird_%1.png").arg(pose));
+    return source.scaled(static_cast<int>(GameConstants::BirdDisplayWidth),
+                         static_cast<int>(GameConstants::BirdDisplayHeight),
+                         Qt::IgnoreAspectRatio,
+                         Qt::SmoothTransformation);
 }
 
 void GameUi::addWorldItem(QGraphicsItem *item)

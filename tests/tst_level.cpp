@@ -12,6 +12,7 @@ class LevelTest : public QObject
 
 private slots:
     void loadFirstLevel();
+    void loadAllThreeLevels();
     void invalidLevelIdIsRejected();
     void missingOrBrokenConfigIsReported();
     void allRecoveryReferencesResolve();
@@ -20,7 +21,7 @@ private slots:
 void LevelTest::loadFirstLevel()
 {
     LevelRepository repository;
-    QVERIFY(repository.levelCount() >= 1);
+    QVERIFY(repository.levelCount() >= 3);
 
     QString error;
     std::unique_ptr<Level> level = repository.load(1, &error);
@@ -45,6 +46,33 @@ void LevelTest::loadFirstLevel()
 
     QVERIFY(!level->obstacles().empty());
     QVERIFY(level->recoveryPoint(QStringLiteral("rp1")).has_value());
+    QVERIFY(level->windSources().size() >= 1);
+    QVERIFY(level->windSources().size() <= 2);
+    for (const auto &source : level->windSources()) {
+        QVERIFY(!source->id().isEmpty());
+        QVERIFY(source->radius() > 0.0);
+        QVERIFY(source->refreshSeconds() > 0.0);
+        QVERIFY(source->fixedField().range().width() > 0.0);
+        QVERIFY(source->fixedField().range().height() > 0.0);
+    }
+}
+
+void LevelTest::loadAllThreeLevels()
+{
+    LevelRepository repository;
+    QString error;
+    const std::vector<std::unique_ptr<Level>> levels = repository.loadAll(&error);
+
+    QVERIFY(error.isEmpty());
+    QCOMPARE(static_cast<int>(levels.size()), 3);
+    for (int i = 0; i < static_cast<int>(levels.size()); ++i) {
+        const Level &level = *levels.at(static_cast<std::size_t>(i));
+        QCOMPARE(level.levelId(), i + 1);
+        QCOMPARE(static_cast<int>(level.mailboxes().size()), GameConstants::MaxLetters);
+        QVERIFY(level.windSources().size() >= 1);
+        QVERIFY(level.windSources().size() <= 2);
+        QVERIFY(!level.name().isEmpty());
+    }
 }
 
 void LevelTest::invalidLevelIdIsRejected()
@@ -61,14 +89,14 @@ void LevelTest::invalidLevelIdIsRejected()
 
 void LevelTest::missingOrBrokenConfigIsReported()
 {
-    LevelRepository repository;
     QString error;
-
-    QVERIFY(repository.load(2, &error) == nullptr);
-    QVERIFY(!error.isEmpty());
 
     QTemporaryDir temporaryDirectory;
     QVERIFY(temporaryDirectory.isValid());
+    LevelRepository emptyRepository(temporaryDirectory.path());
+    QVERIFY(emptyRepository.load(1, &error) == nullptr);
+    QVERIFY(!error.isEmpty());
+
     const QString path = temporaryDirectory.filePath(QStringLiteral("level1.json"));
     QFile file(path);
     QVERIFY(file.open(QIODevice::WriteOnly));

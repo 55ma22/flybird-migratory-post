@@ -1,0 +1,138 @@
+{
+  "id": 2,
+  "name": "青山古镇峡谷",
+  "note": "M2 临时坐标：等待 V1.1 三关坐标表替换。",
+  "world": {
+    "width": 3200,
+    "height": 1080
+  },
+  "postOffice": {
+    "x": 60,
+    "y": 840,
+    "width": 180,
+    "height": 200
+  },
+  "birdStart": {
+    "x": 140,
+    "y": 980
+  },
+  "mailboxes": [
+    {
+      "address": "A",
+      "x": 820,
+      "y": 640,
+      "width": 48,
+      "height": 36
+    },
+    {
+      "address": "B",
+      "x": 1580,
+      "y": 500,
+      "width": 48,
+      "height": 36
+    },
+    {
+      "address": "C",
+      "x": 2380,
+      "y": 720,
+      "width": 48,
+      "height": 36
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "L2.platform.a",
+      "x": 804,
+      "y": 676,
+      "width": 64,
+      "height": 64,
+      "topSafe": true,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L2.platform.b",
+      "x": 1564,
+      "y": 536,
+      "width": 64,
+      "height": 64,
+      "topSafe": true,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L2.platform.c",
+      "x": 2364,
+      "y": 756,
+      "width": 64,
+      "height": 64,
+      "topSafe": true,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L2.stone.1",
+      "x": 1240,
+      "y": 900,
+      "width": 64,
+      "height": 64,
+      "topSafe": false,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L2.stone.2",
+      "x": 1960,
+      "y": 620,
+      "width": 64,
+      "height": 64,
+      "topSafe": false,
+      "recoveryPointId": "rp2"
+    },
+    {
+      "id": "L2.stone.3",
+      "x": 2700,
+      "y": 940,
+      "width": 64,
+      "height": 64,
+      "topSafe": false,
+      "recoveryPointId": ""
+    }
+  ],
+  "recoveryPoints": [
+    {
+      "id": "rp2",
+      "x": 1960,
+      "y": 1060
+    }
+  ],
+  "windSources": [
+    {
+      "id": "L2.wind.1",
+      "marker": {
+        "x": 1060,
+        "y": 780
+      },
+      "radius": 36,
+      "refreshSeconds": 8,
+      "field": {
+        "x": 980,
+        "y": 660,
+        "width": 160,
+        "height": 240
+      }
+    },
+    {
+      "id": "L2.wind.2",
+      "marker": {
+        "x": 2060,
+        "y": 620
+      },
+      "radius": 36,
+      "refreshSeconds": 8,
+      "field": {
+        "x": 1980,
+        "y": 500,
+        "width": 160,
+        "height": 240
+      }
+    }
+  ],
+  "narrowPassages": []
+}

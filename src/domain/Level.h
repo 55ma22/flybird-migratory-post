@@ -13,6 +13,7 @@
 
 #include "Mailbox.h"
 #include "StaticObstacle.h"
+#include "WindSource.h"
 
 class Level
 {
@@ -33,11 +34,13 @@ public:
 
     void addMailbox(std::unique_ptr<Mailbox> mailbox);
     void addObstacle(std::unique_ptr<StaticObstacle> obstacle);
+    void addWindSource(std::unique_ptr<WindSource> source);
     void addRecoveryPoint(const QString &id, const QPointF &position);
     void addNarrowPassage(const QRectF &area);
 
     const std::vector<std::unique_ptr<Mailbox>> &mailboxes() const;
     const std::vector<std::unique_ptr<StaticObstacle>> &obstacles() const;
+    const std::vector<std::unique_ptr<WindSource>> &windSources() const;
     Mailbox *mailbox(const QString &address) const;
     std::optional<QPointF> recoveryPoint(const QString &id) const;
     const QHash<QString, QPointF> &recoveryPoints() const;
@@ -54,6 +57,7 @@ private:
     QPointF m_birdStart;
     std::vector<std::unique_ptr<Mailbox>> m_mailboxes;
     std::vector<std::unique_ptr<StaticObstacle>> m_obstacles;
+    std::vector<std::unique_ptr<WindSource>> m_windSources;
     QHash<QString, QPointF> m_recoveryPoints;
     std::vector<QRectF> m_narrowPassages;
 };

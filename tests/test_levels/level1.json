@@ -51,6 +51,22 @@
     }
   ],
   "recoveryPoints": [],
-  "windSources": [],
+  "windSources": [
+    {
+      "id": "test.wind.1",
+      "marker": {
+        "x": 140,
+        "y": 980
+      },
+      "radius": 36,
+      "refreshSeconds": 8,
+      "field": {
+        "x": 2920,
+        "y": 180,
+        "width": 160,
+        "height": 240
+      }
+    }
+  ],
   "narrowPassages": []
 }
