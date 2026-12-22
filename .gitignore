@@ -1,0 +1,32 @@
+# Build outputs
+build/
+build-*/
+cmake-build-*/
+out/
+*.exe
+*.dll
+*.lib
+*.pdb
+*.obj
+
+# Qt Creator / IDE
+*.user
+*.user.*
+CMakeLists.txt.user*
+*.autosave
+.qtc_clangd/
+.vs/
+.idea/
+.vscode/
+compile_commands.json
+
+# Runtime data
+save.json
+
+# OS / editor temp files
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+*.tmp
+*.log
