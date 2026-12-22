@@ -9,6 +9,9 @@ out/
 *.pdb
 *.obj
 
+# CMake local presets (machine-specific paths)
+CMakeUserPresets.json
+
 # Qt Creator / IDE
 *.user
 *.user.*
