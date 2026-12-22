@@ -81,7 +81,19 @@ if(Qt6Test_FOUND)
         )
         target_link_libraries(FlyBirdTests PRIVATE FlyBirdCore Qt6::Test)
         add_test(NAME FlyBirdTests COMMAND FlyBirdTests)
-        set_tests_properties(FlyBirdTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        # 构建目录若已由 windeployqt 部署过，本地 platforms/ 只含 qwindows；
+        # 测试使用 offscreen，需显式指向 Qt 安装目录的插件。
+        get_filename_component(_flybird_qt_root_for_tests "${Qt6_DIR}/../../.." ABSOLUTE)
+        set_tests_properties(FlyBirdTests PROPERTIES ENVIRONMENT
+            "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORM_PLUGIN_PATH=${_flybird_qt_root_for_tests}/plugins/platforms")
+
+        # 上游 M0 的资源冒烟测试：确认核心资源可从 Qt 资源系统读取。
+        add_executable(FlyBirdSmokeTests
+            tests/tst_smoke.cpp
+            resources.qrc
+        )
+        target_link_libraries(FlyBirdSmokeTests PRIVATE Qt6::Test Qt6::Core)
+        add_test(NAME FlyBirdSmokeTests COMMAND FlyBirdSmokeTests)
     endif()
 endif()
 

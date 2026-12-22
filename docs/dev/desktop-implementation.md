@@ -11,7 +11,7 @@
 - 游戏主流程与自绘世界：首页、玩法说明、关卡选择、初始装载、补给装载、飞行、暂停、成功/失败结算及重试/下一关/返回主页。
 - 界面组件：`HudWidget`（倒计时、信件状态栏、投递/携带/风力、取信按钮、方向箭头、提示条）、`Pages`（各流程页面）、`BubbleWidget`（彩蛋/提示气泡）。
 - 三关关卡数据：`config/levels.json` 与 `game.qrc`。
-- 单元测试：`tests/tst_core.cpp`（14 个测试用例）。
+- 单元测试：`tests/tst_core.cpp`（14 个测试用例）；合入上游 M0 后保留 `tests/tst_smoke.cpp` 资源冒烟测试（CTest 共 2 个测试目标：`FlyBirdTests`、`FlyBirdSmokeTests`）。
 
 依据文档：SRS V1.1、OOA V1.0、OOD V1.0、资源设计与工程对接 V1.0、资源包说明。SRS V1.1 已随本次提交补充到 `docs/baseline/SRS-v1.1.docx`。
 
@@ -79,11 +79,17 @@ main.cpp
 命令：
 
 ```powershell
-$env:QT_QPA_PLATFORM = "offscreen"
-C:/Users/Lenovo/flybird_build_rel/FlyBirdTests.exe
+ctest --test-dir C:/Users/Lenovo/flybird_build_rel --output-on-failure
 ```
 
-结果：`Totals: 16 passed, 0 failed, 0 skipped, 0 blacklisted`（14 个测试用例 + 初始化/清理）。覆盖：
+结果：`100% tests passed, 0 tests failed out of 2`。
+
+- `FlyBirdTests`：`Totals: 16 passed, 0 failed, 0 skipped, 0 blacklisted`（14 个测试用例 + 初始化/清理）。
+- `FlyBirdSmokeTests`：`Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted`（上游 M0 的 3 个资源断言 + 初始化/清理）。
+
+注意：若构建目录已执行过 `deploy`，windeployqt 生成的本地 `platforms/` 只含 `qwindows.dll`；`FlyBirdTests` 使用 `offscreen`，CMake 已在测试环境变量中指向 Qt 安装目录的 `plugins/platforms`，直接运行 exe 时也需设置 `QT_QPA_PLATFORM_PLUGIN_PATH`。
+
+`FlyBirdTests` 覆盖：
 
 - `birdWeightParameters`（携带数对重力/振翅速度/下落速度的影响）
 - `birdWindLift`（风场对内/外的上升与上限）
@@ -117,6 +123,13 @@ C:/Users/Lenovo/flybird_build_rel/FlyBirdTests.exe
 
 ## 5. 本次变更文件
 
-新增：`CMakeLists.txt`、`config/levels.json`、`game.qrc`、`src/**`、`tests/tst_core.cpp`、`docs/baseline/SRS-v1.1.docx`、`docs/dev/desktop-implementation.md`。
-修改：`README.md`、`docs/baseline/README.md`、`docs/dev/open-questions.md`。
+新增：`config/levels.json`、`game.qrc`、`src/Game.*`、`src/core/**`、`src/ui/**`、`src/main.cpp`、`tests/tst_core.cpp`、`docs/baseline/SRS-v1.1.docx`、`docs/dev/desktop-implementation.md`。
+修改：`CMakeLists.txt`、`README.md`、`docs/baseline/README.md`、`docs/dev/open-questions.md`。
+
+合并记录：分支已合入上游 M0 提交 `dd9affb`（Qt 6.9 CMake 骨架与资源冒烟测试）与 `51a703b`（M0 状态与 ASCII 构建环境记录），解决 `CMakeLists.txt`、`README.md`、`docs/dev/open-questions.md`、`src/main.cpp` 冲突：
+
+- `CMakeLists.txt` 采用桌面端完整工程，并新增 `FlyBirdSmokeTests` 目标保留上游 `tests/tst_smoke.cpp`；`FlyBirdTests` 由 CTest 以 `offscreen` 运行。
+- `src/main.cpp` 采用桌面端入口；上游 `src/control/Game.*` 空窗口骨架、`src/domain`、`src/presentation`、`src/storage` 占位保留作历史参考，不参与实际构建。
+- `docs/dev/local-build-environment.md` 原样保留；README 与 open-questions 已合并双方内容。
+
 未提交：临时截图工具 `tests/shots_main.cpp`（已删除）、构建产物、运行期存档。

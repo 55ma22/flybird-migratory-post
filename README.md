@@ -5,6 +5,7 @@
 ## 当前状态
 
 - 阶段：**桌面端可运行版本（M1）已完成**，仓库中包含可构建的 CMake 工程、核心逻辑、游戏界面、三关配置、存档与单元测试。
+- 上游 M0 的 CMake 骨架与资源冒烟测试已合入：`src/control/Game.*` 为早期空窗口骨架（已被 `src/Game.*` 取代，保留作历史参考），`tests/tst_smoke.cpp` 继续作为资源冒烟测试参与构建；`docs/dev/local-build-environment.md` 记录了队友机器的 ASCII 构建入口。
 - 实现基线：需求规格说明书 V1.1（[SRS-v1.1.docx](docs/baseline/SRS-v1.1.docx)）、OOA V1.0、OOD V1.0 与资源设计对接文档。
 - 本次实现的范围、与 OOD 的差异、自测记录见 [桌面端实现与自测说明](docs/dev/desktop-implementation.md)。
 - 关卡坐标以 [config/levels.json](config/levels.json) 为唯一数据源；当前三关坐标为本次实现根据 OOA/OOD 约束补全的版本，仍建议由团队评审确认后定稿。
@@ -39,8 +40,12 @@
 ### 环境
 
 - 操作系统：Windows 10/11（64 位）
-- Qt：6.9.x，MinGW 64-bit 套件（本项目在 Qt 6.9.2 + MinGW 13.1.0 下验证）
+- Qt：6.9.x，MinGW 64-bit 套件（本项目在 Qt 6.9.2 + MinGW 13.1.0 下验证，含 QtMultimedia）
 - 工具链：CMake ≥ 3.21、Ninja、C++17 编译器（Qt 自带的 MinGW 即可）
+- 目标名：`FlyBird`；窗口标题：`候鸟邮局`
+- 存档：`%LOCALAPPDATA%\MigratoryPost\save.json`（见 OOD）
+
+本机工具链路径与 ASCII 构建入口的完整记录见 [local-build-environment.md](docs/dev/local-build-environment.md)（队友机器使用 `D:\flybird-dev`；本次桌面端验证使用下文的 `C:\Qt` 路径）。
 
 ### 配置与编译
 
@@ -82,17 +87,26 @@ cmake --build C:/flybird_build --target deploy
 
 ```powershell
 $env:Path = "C:\Qt\6.9.2\mingw_64\bin;C:\Qt\Tools\mingw1310_64\bin;" + $env:Path
-$env:QT_QPA_PLATFORM = "offscreen"
-C:/flybird_build/FlyBirdTests.exe
+ctest --test-dir C:/flybird_build --output-on-failure
 ```
 
-当前测试覆盖：携带重量对飞行参数的影响、风源冷却、GameClock 真实时间推进、信件发射与风场影响、邮箱穿越判定、任务装载/补装/投递/回收/重置、计分、关卡加载与几何合法性、存档往返与损坏检测、彩蛋计数与展示约束、碰撞侧判定与推出。期望结果：全部通过（`0 failed`）。
+也可以直接运行测试程序；若构建目录已完成 `deploy`（本地 `platforms/` 只含 `qwindows`），运行 `FlyBirdTests.exe` 前需补上插件路径：
+
+```powershell
+$env:QT_QPA_PLATFORM = "offscreen"
+$env:QT_QPA_PLATFORM_PLUGIN_PATH = "C:/Qt/6.9.2/mingw_64/plugins/platforms"
+C:/flybird_build/FlyBirdTests.exe
+C:/flybird_build/FlyBirdSmokeTests.exe
+```
+
+- `FlyBirdTests`（`tests/tst_core.cpp`）：覆盖携带重量对飞行参数的影响、风源冷却、GameClock 真实时间推进、信件发射与风场影响、邮箱穿越判定、任务装载/补装/投递/回收/重置、计分、关卡加载与几何合法性、存档往返与损坏检测、彩蛋计数与展示约束、碰撞侧判定与推出。共 14 个测试用例（QtTest 计 16 条通过记录），期望 `0 failed`。
+- `FlyBirdSmokeTests`（`tests/tst_smoke.cpp`，来自上游 M0）：确认 `:/assets/bird/bird_idle.png`、`:/assets/level/bg_level_1.png`、`:/assets/audio/flap.wav` 可从 Qt 资源系统读取。
 
 ## 仓库结构
 
 ```text
 .
-├─ CMakeLists.txt                    # 核心库 + FlyBird + FlyBirdTests + 可选 deploy
+├─ CMakeLists.txt                    # 核心库 + FlyBird + FlyBirdTests + FlyBirdSmokeTests + 可选 deploy
 ├─ config/levels.json                # 三关唯一数据源（坐标、风源、窄道、时间限制等）
 ├─ game.qrc                          # 关卡 JSON 等游戏配置资源
 ├─ resources.qrc                     # 美术与音频资源清单
@@ -108,12 +122,16 @@ C:/flybird_build/FlyBirdTests.exe
 │  │  ├─ SaveData.* EasterEggManager.* GameClock.h
 │  │  ├─ ResourceManager.* AudioManager.*
 │  │  └─ types.h geometry.h
-│  └─ ui/                            # HudWidget、Pages、BubbleWidget
-├─ tests/tst_core.cpp                # QtTest 单元测试
+│  ├─ ui/                            # HudWidget、Pages、BubbleWidget
+│  ├─ control/Game.*                 # 上游 M0 空窗口骨架（已被 src/Game.* 取代，保留参考）
+│  ├─ domain/ presentation/ storage/ # 上游 M0 预留目录（实际实现见 core/ 与 ui/）
+├─ tests/
+│  ├─ tst_core.cpp                   # 桌面端核心逻辑单元测试
+│  └─ tst_smoke.cpp                  # 上游 M0 资源冒烟测试
 ├─ docs/
 │  ├─ baseline/                      # 需求规格 V1.1、OOA/OOD、资源对接文档
 │  ├─ reference/                     # 旧版需求 V1.0、角色分配表（历史参考）
-│  └─ dev/                           # 开发约定、待确认事项、实现与自测说明
+│  └─ dev/                           # 开发约定、构建环境、待确认事项、实现与自测说明
 ├─ .github/PULL_REQUEST_TEMPLATE.md
 ├─ .gitignore
 ├─ .gitattributes
@@ -130,6 +148,7 @@ C:/flybird_build/FlyBirdTests.exe
 | 面向对象设计文档 | [docs/baseline/OOD-v1.0.docx](docs/baseline/OOD-v1.0.docx) | 分层架构、类图/序列图、A-01～A-10 算法 |
 | 资源设计与工程对接文档 | [docs/baseline/resource-design-and-integration-v1.0.md](docs/baseline/resource-design-and-integration-v1.0.md) | 资源键、逻辑尺寸、接入方式、联调拍板事项 |
 | 资源包说明 | [docs/baseline/resource-package-readme.md](docs/baseline/resource-package-readme.md) | `assets/`、`assets_hd/`、`design_reference/` 的用途 |
+| 本机构建环境 | [docs/dev/local-build-environment.md](docs/dev/local-build-environment.md) | Qt/CMake 路径、ASCII 构建入口和命令（来自上游 M0） |
 | 桌面端实现与自测说明 | [docs/dev/desktop-implementation.md](docs/dev/desktop-implementation.md) | 本次实现范围、架构与 OOD 偏差、验证记录、待评审事项 |
 | 待确认事项 | [docs/dev/open-questions.md](docs/dev/open-questions.md) | 原始缺口及实现阶段的处理状态 |
 
@@ -149,7 +168,7 @@ C:/flybird_build/FlyBirdTests.exe
 
 ## 协作约定
 
-- `main` 始终保持可构建；开发使用短分支，如 `feat/a-*`、`feat/b-*`、`fix/*`。
+- `main` 始终保持可构建；开发使用短分支，如 `feat/*`、`fix/*`；当前单人开发时可直接合并，加入其他开发者后再启用 PR review。
 - 每个 PR 说明变更、验证方式与影响范围；合并前由另一名开发者 review。
 - 单个源文件只设置一个 owner；修改 `Game`、`GameUi` 等共享类前先在 issue/PR 中说明，避免两人同时改写。
 - 需求、设计或公共接口的变更必须同步更新文档，并在 PR 中说明；偏离 OOD 的实现决策记录到 `docs/dev/`。
