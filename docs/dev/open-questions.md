@@ -2,7 +2,7 @@
 
 创建仓库时（2026-12-22）整理，按阻塞程度排列。解决后请在本文件更新状态，并在相关 PR 中引用。
 
-## 开工前必须解决
+## 开工前与协作待确认
 
 1. **需求规格说明书 V1.1**
    - OOA/OOD 依赖 V1.1 的 FR-01～FR-13、DR-01～DR-04、AT-01～AT-16、18 个彩蛋的阈值与台词。
@@ -13,10 +13,10 @@
    - 每关的邮箱（A/B/C）、硬障碍、安全顶面、风源、回收点、窄道、邮局区域位置。
    - 建议用每关一份 JSON 配置，加载时校验世界 3200×1080、三个唯一地址、1～2 个风源；坐标表确认后作为唯一数据源。
 
-3. **A/B 两地公共类的归属**
-   - 资源文档只列出了资产接入分工（A：Bird/Letter/DeliveryTask；B：Level/StaticObstacle/Mailbox/Wind*/SaveData/EasterEggManager）。
-   - 尚未指定：`Game`、`GameUi`、`GameClock`、`ResourceManager`、`AudioManager`、`LevelRepository`、`ScoreCounter`、`ISaveStorage`、`JsonFileStorage`。
-   - 必须保证 `Game`、`GameUi` 各只有一个 owner；单个文件不能两人同时改。
+3. **A/B 开发线归属（暂缓）**
+   - **当前按单人开发推进，暂不作为开工阻塞**；后续真正分工时再确定。
+   - 资源文档的资产接入分工可作为后续拆分参考（A：Bird/Letter/DeliveryTask；B：Level/StaticObstacle/Mailbox/Wind*/SaveData/EasterEggManager）。
+   - 尚未指定：`Game`、`GameUi`、`GameClock`、`ResourceManager`、`AudioManager`、`LevelRepository`、`ScoreCounter`、`ISaveStorage`、`JsonFileStorage`。拆分时必须保证 `Game`、`GameUi` 各只有一个 owner。
 
 4. **OOD “初稿，待评审”的确认**
    - 需确认 OOD V1.0 就是实现基线；若接口/状态设计有变，先更新设计文档再编码。
@@ -44,12 +44,12 @@
 9. **碰撞盒与显示尺寸**
    - Bird 资源显示 32×24、碰撞 24×18；Layout 和相机倍率确定后需实测命中手感（特别是安全顶面站立、投信邮箱路径）。
 
-## 环境
+## 环境与仓库状态
 
-10. **Qt 构建环境**
-    - 当前仓库创建机器上未安装 Qt / CMake；旧工程缓存中的 `C:\Qt` 在本机不存在。
-    - 需确认在哪台机器安装 Qt 6.9.2 MinGW + CMake/Ninja，以及由谁负责构建验证。
+10. **Qt 构建环境（已解决）**
+    - 本机已安装 Qt 6.9.2 MinGW、MinGW 13.1、CMake 3.30.5、Ninja 1.12.1。
+    - 本机 CMake 在中文路径下会崩溃，工程必须通过 ASCII 路径 `D:\flybird-dev\src` 构建；详情见 [local-build-environment.md](local-build-environment.md)。
 
-11. **本轮建库时新增的状态**
-    - GitHub 仓库：private，默认分支 `main`。
-    - 尚未：邀请 collaborator、设置分支保护、创建 Milestones/Issues、添加 CMake 工程骨架。
+11. **仓库与 M0 状态（已更新）**
+    - GitHub 私有仓库已建立，默认分支 `main`；M0 的 CMake 骨架与资源冒烟测试已提交并通过。
+    - 尚未：邀请 collaborator、设置分支保护、创建 Milestones/Issues、安装 Qt Creator。
