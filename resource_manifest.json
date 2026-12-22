@@ -1,0 +1,642 @@
+{
+  "schema_version": 1,
+  "project": "候鸟邮局 (FlyBird)",
+  "qt_version": "Qt 6.9",
+  "logical_world_size": [
+    3200,
+    1080
+  ],
+  "assets": [
+    {
+      "key": "bird/idle",
+      "path": ":/assets/bird/bird_idle.png",
+      "file": "assets/bird/bird_idle.png",
+      "hd_file": "assets_hd/bird/bird_idle.png",
+      "module": "Bird",
+      "logical_size": [
+        32,
+        24
+      ],
+      "collision_size": [
+        24,
+        18
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "待机姿态"
+    },
+    {
+      "key": "bird/flap_up",
+      "path": ":/assets/bird/bird_flap_up.png",
+      "file": "assets/bird/bird_flap_up.png",
+      "hd_file": "assets_hd/bird/bird_flap_up.png",
+      "module": "Bird",
+      "logical_size": [
+        32,
+        24
+      ],
+      "collision_size": [
+        24,
+        18
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "振翅向上"
+    },
+    {
+      "key": "bird/flap_down",
+      "path": ":/assets/bird/bird_flap_down.png",
+      "file": "assets/bird/bird_flap_down.png",
+      "hd_file": "assets_hd/bird/bird_flap_down.png",
+      "module": "Bird",
+      "logical_size": [
+        32,
+        24
+      ],
+      "collision_size": [
+        24,
+        18
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "振翅向下"
+    },
+    {
+      "key": "bird/glide",
+      "path": ":/assets/bird/bird_glide.png",
+      "file": "assets/bird/bird_glide.png",
+      "hd_file": "assets_hd/bird/bird_glide.png",
+      "module": "Bird",
+      "logical_size": [
+        32,
+        24
+      ],
+      "collision_size": [
+        24,
+        18
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "滑翔姿态"
+    },
+    {
+      "key": "bird/wind_glow",
+      "path": ":/assets/bird/bird_wind_glow.png",
+      "file": "assets/bird/bird_wind_glow.png",
+      "hd_file": "assets_hd/bird/bird_wind_glow.png",
+      "module": "Bird",
+      "logical_size": [
+        32,
+        24
+      ],
+      "collision_size": null,
+      "anchor": "center",
+      "required": true,
+      "note": "蓄风发光叠加层"
+    },
+    {
+      "key": "letter/a_pending",
+      "path": ":/assets/letter/letter_a.png",
+      "file": "assets/letter/letter_a.png",
+      "hd_file": "assets_hd/letter/letter_a.png",
+      "module": "Letter",
+      "logical_size": [
+        20,
+        14
+      ],
+      "collision_size": [
+        20,
+        14
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "A信红色火漆"
+    },
+    {
+      "key": "letter/b_pending",
+      "path": ":/assets/letter/letter_b.png",
+      "file": "assets/letter/letter_b.png",
+      "hd_file": "assets_hd/letter/letter_b.png",
+      "module": "Letter",
+      "logical_size": [
+        20,
+        14
+      ],
+      "collision_size": [
+        20,
+        14
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "B信蓝色火漆"
+    },
+    {
+      "key": "letter/c_pending",
+      "path": ":/assets/letter/letter_c.png",
+      "file": "assets/letter/letter_c.png",
+      "hd_file": "assets_hd/letter/letter_c.png",
+      "module": "Letter",
+      "logical_size": [
+        20,
+        14
+      ],
+      "collision_size": [
+        20,
+        14
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "C信绿色火漆"
+    },
+    {
+      "key": "mailbox/a_empty",
+      "path": ":/assets/mailbox/mailbox_a_empty.png",
+      "file": "assets/mailbox/mailbox_a_empty.png",
+      "hd_file": "assets_hd/mailbox/mailbox_a_empty.png",
+      "module": "Mailbox",
+      "logical_size": [
+        48,
+        36
+      ],
+      "collision_size": [
+        48,
+        36
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "红邮筒A未收件"
+    },
+    {
+      "key": "mailbox/a_received",
+      "path": ":/assets/mailbox/mailbox_a_received.png",
+      "file": "assets/mailbox/mailbox_a_received.png",
+      "hd_file": "assets_hd/mailbox/mailbox_a_received.png",
+      "module": "Mailbox",
+      "logical_size": [
+        48,
+        36
+      ],
+      "collision_size": [
+        48,
+        36
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "红邮筒A已收件"
+    },
+    {
+      "key": "mailbox/b_empty",
+      "path": ":/assets/mailbox/mailbox_b_empty.png",
+      "file": "assets/mailbox/mailbox_b_empty.png",
+      "hd_file": "assets_hd/mailbox/mailbox_b_empty.png",
+      "module": "Mailbox",
+      "logical_size": [
+        48,
+        36
+      ],
+      "collision_size": [
+        48,
+        36
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "蓝邮筒B未收件"
+    },
+    {
+      "key": "mailbox/b_received",
+      "path": ":/assets/mailbox/mailbox_b_received.png",
+      "file": "assets/mailbox/mailbox_b_received.png",
+      "hd_file": "assets_hd/mailbox/mailbox_b_received.png",
+      "module": "Mailbox",
+      "logical_size": [
+        48,
+        36
+      ],
+      "collision_size": [
+        48,
+        36
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "蓝邮筒B已收件"
+    },
+    {
+      "key": "mailbox/c_empty",
+      "path": ":/assets/mailbox/mailbox_c_empty.png",
+      "file": "assets/mailbox/mailbox_c_empty.png",
+      "hd_file": "assets_hd/mailbox/mailbox_c_empty.png",
+      "module": "Mailbox",
+      "logical_size": [
+        48,
+        36
+      ],
+      "collision_size": [
+        48,
+        36
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "绿邮筒C未收件"
+    },
+    {
+      "key": "mailbox/c_received",
+      "path": ":/assets/mailbox/mailbox_c_received.png",
+      "file": "assets/mailbox/mailbox_c_received.png",
+      "hd_file": "assets_hd/mailbox/mailbox_c_received.png",
+      "module": "Mailbox",
+      "logical_size": [
+        48,
+        36
+      ],
+      "collision_size": [
+        48,
+        36
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "绿邮筒C已收件"
+    },
+    {
+      "key": "wind/source_available",
+      "path": ":/assets/wind/wind_source_available.png",
+      "file": "assets/wind/wind_source_available.png",
+      "hd_file": "assets_hd/wind/wind_source_available.png",
+      "module": "WindSource",
+      "logical_size": [
+        72,
+        72
+      ],
+      "collision_size": [
+        72,
+        72
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "风源可用（收集半径36）"
+    },
+    {
+      "key": "wind/source_cooldown",
+      "path": ":/assets/wind/wind_source_cooldown.png",
+      "file": "assets/wind/wind_source_cooldown.png",
+      "hd_file": "assets_hd/wind/wind_source_cooldown.png",
+      "module": "WindSource",
+      "logical_size": [
+        72,
+        72
+      ],
+      "collision_size": [
+        72,
+        72
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "风源8秒冷却态"
+    },
+    {
+      "key": "wind/field_fixed",
+      "path": ":/assets/wind/wind_field_fixed.png",
+      "file": "assets/wind/wind_field_fixed.png",
+      "hd_file": "assets_hd/wind/wind_field_fixed.png",
+      "module": "WindField",
+      "logical_size": [
+        160,
+        240
+      ],
+      "collision_size": [
+        160,
+        240
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "固定上升气流场160×240"
+    },
+    {
+      "key": "wind/field_temp",
+      "path": ":/assets/wind/wind_field_temp.png",
+      "file": "assets/wind/wind_field_temp.png",
+      "hd_file": "assets_hd/wind/wind_field_temp.png",
+      "module": "WindField",
+      "logical_size": [
+        160,
+        240
+      ],
+      "collision_size": [
+        160,
+        240
+      ],
+      "anchor": "center",
+      "required": true,
+      "note": "临时上升气流场160×240（4秒寿命）"
+    },
+    {
+      "key": "level/post_office",
+      "path": ":/assets/level/post_office_zone.png",
+      "file": "assets/level/post_office_zone.png",
+      "hd_file": "assets_hd/level/post_office_zone.png",
+      "module": "Level",
+      "logical_size": [
+        180,
+        200
+      ],
+      "collision_size": null,
+      "anchor": "top_left",
+      "required": true,
+      "note": "邮局区域x=60~240,y=840~1040"
+    },
+    {
+      "key": "level/obstacle_hard",
+      "path": ":/assets/level/obstacle_hard_tile.png",
+      "file": "assets/level/obstacle_hard_tile.png",
+      "hd_file": "assets_hd/level/obstacle_hard_tile.png",
+      "module": "StaticObstacle",
+      "logical_size": [
+        64,
+        64
+      ],
+      "collision_size": [
+        64,
+        64
+      ],
+      "anchor": "top_left",
+      "required": true,
+      "note": "硬障碍石块单元"
+    },
+    {
+      "key": "level/obstacle_safe_top",
+      "path": ":/assets/level/obstacle_safe_top.png",
+      "file": "assets/level/obstacle_safe_top.png",
+      "hd_file": "assets_hd/level/obstacle_safe_top.png",
+      "module": "StaticObstacle",
+      "logical_size": [
+        64,
+        16
+      ],
+      "collision_size": null,
+      "anchor": "top_left",
+      "required": true,
+      "note": "苔藓安全木顶面覆层"
+    },
+    {
+      "key": "level/recovery_point",
+      "path": ":/assets/level/recovery_point.png",
+      "file": "assets/level/recovery_point.png",
+      "hd_file": "assets_hd/level/recovery_point.png",
+      "module": "StaticObstacle",
+      "logical_size": [
+        48,
+        64
+      ],
+      "collision_size": null,
+      "anchor": "bottom_center",
+      "required": true,
+      "note": "金色灯笼回收点标记"
+    },
+    {
+      "key": "ui/sound_on",
+      "path": ":/assets/ui/icon_sound_on.png",
+      "file": "assets/ui/icon_sound_on.png",
+      "hd_file": "assets_hd/ui/icon_sound_on.png",
+      "module": "GameUi",
+      "logical_size": [
+        32,
+        32
+      ],
+      "collision_size": null,
+      "anchor": "center",
+      "required": true,
+      "note": "音效开启图标"
+    },
+    {
+      "key": "ui/sound_off",
+      "path": ":/assets/ui/icon_sound_off.png",
+      "file": "assets/ui/icon_sound_off.png",
+      "hd_file": "assets_hd/ui/icon_sound_off.png",
+      "module": "GameUi",
+      "logical_size": [
+        32,
+        32
+      ],
+      "collision_size": null,
+      "anchor": "center",
+      "required": true,
+      "note": "音效关闭图标"
+    },
+    {
+      "key": "ui/wind_stored",
+      "path": ":/assets/ui/icon_wind_stored.png",
+      "file": "assets/ui/icon_wind_stored.png",
+      "hd_file": "assets_hd/ui/icon_wind_stored.png",
+      "module": "GameUi",
+      "logical_size": [
+        32,
+        32
+      ],
+      "collision_size": null,
+      "anchor": "center",
+      "required": true,
+      "note": "已储存风力HUD图标"
+    },
+    {
+      "key": "ui/wind_empty",
+      "path": ":/assets/ui/icon_wind_empty.png",
+      "file": "assets/ui/icon_wind_empty.png",
+      "hd_file": "assets_hd/ui/icon_wind_empty.png",
+      "module": "GameUi",
+      "logical_size": [
+        32,
+        32
+      ],
+      "collision_size": null,
+      "anchor": "center",
+      "required": true,
+      "note": "未储存风力HUD图标"
+    },
+    {
+      "key": "ui/bubble_bg",
+      "path": ":/assets/ui/bubble_bg.png",
+      "file": "assets/ui/bubble_bg.png",
+      "hd_file": "assets_hd/ui/bubble_bg.png",
+      "module": "EasterEggManager",
+      "logical_size": [
+        240,
+        64
+      ],
+      "collision_size": null,
+      "anchor": "center",
+      "required": true,
+      "note": "彩蛋羊皮纸气泡底板（2秒展示）"
+    },
+    {
+      "key": "common/missing",
+      "path": ":/assets/common/missing_placeholder.png",
+      "file": "assets/common/missing_placeholder.png",
+      "hd_file": "assets_hd/common/missing_placeholder.png",
+      "module": "ResourceManager",
+      "logical_size": [
+        32,
+        32
+      ],
+      "collision_size": null,
+      "anchor": "center",
+      "required": true,
+      "note": "图片缺失兜底占位图"
+    },
+    {
+      "key": "level/bg_1",
+      "path": ":/assets/level/bg_level_1.png",
+      "file": "assets/level/bg_level_1.png",
+      "hd_file": "assets_hd/level/bg_level_1.png",
+      "module": "Level",
+      "logical_size": [
+        3200,
+        1080
+      ],
+      "collision_size": null,
+      "anchor": "top_left",
+      "required": true,
+      "note": "第1关：晨曦海滨背景"
+    },
+    {
+      "key": "level/bg_2",
+      "path": ":/assets/level/bg_level_2.png",
+      "file": "assets/level/bg_level_2.png",
+      "hd_file": "assets_hd/level/bg_level_2.png",
+      "module": "Level",
+      "logical_size": [
+        3200,
+        1080
+      ],
+      "collision_size": null,
+      "anchor": "top_left",
+      "required": true,
+      "note": "第2关：青山古镇峡谷背景"
+    },
+    {
+      "key": "level/bg_3",
+      "path": ":/assets/level/bg_level_3.png",
+      "file": "assets/level/bg_level_3.png",
+      "hd_file": "assets_hd/level/bg_level_3.png",
+      "module": "Level",
+      "logical_size": [
+        3200,
+        1080
+      ],
+      "collision_size": null,
+      "anchor": "top_left",
+      "required": true,
+      "note": "第3关：暮色灯塔悬崖背景"
+    }
+  ],
+  "audio_keys": [
+    "sfx/flap",
+    "sfx/letter_launch",
+    "sfx/letter_land",
+    "sfx/letter_recover",
+    "sfx/mailbox_deliver",
+    "sfx/collision_penalty",
+    "sfx/wind_collect",
+    "sfx/wind_release",
+    "sfx/ui_click",
+    "sfx/level_success",
+    "sfx/level_fail",
+    "sfx/easter_egg_chime"
+  ],
+  "audio_assets": [
+    {
+      "key": "sfx/flap",
+      "path": ":/assets/audio/flap.wav",
+      "file": "assets/audio/flap.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 170,
+      "note": "小鸟振翅"
+    },
+    {
+      "key": "sfx/letter_launch",
+      "path": ":/assets/audio/letter_launch.wav",
+      "file": "assets/audio/letter_launch.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 220,
+      "note": "按 Q 投信"
+    },
+    {
+      "key": "sfx/letter_land",
+      "path": ":/assets/audio/letter_land.wav",
+      "file": "assets/audio/letter_land.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 140,
+      "note": "信件落地"
+    },
+    {
+      "key": "sfx/letter_recover",
+      "path": ":/assets/audio/letter_recover.wav",
+      "file": "assets/audio/letter_recover.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 280,
+      "note": "拾回/回收信件"
+    },
+    {
+      "key": "sfx/mailbox_deliver",
+      "path": ":/assets/audio/mailbox_deliver.wav",
+      "file": "assets/audio/mailbox_deliver.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 460,
+      "note": "邮箱成功收件"
+    },
+    {
+      "key": "sfx/collision_penalty",
+      "path": ":/assets/audio/collision_penalty.wav",
+      "file": "assets/audio/collision_penalty.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 320,
+      "note": "硬障碍/边界碰撞扣 5 秒"
+    },
+    {
+      "key": "sfx/wind_collect",
+      "path": ":/assets/audio/wind_collect.wav",
+      "file": "assets/audio/wind_collect.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 400,
+      "note": "收集风源"
+    },
+    {
+      "key": "sfx/wind_release",
+      "path": ":/assets/audio/wind_release.wav",
+      "file": "assets/audio/wind_release.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 680,
+      "note": "按 E 释放临时风场"
+    },
+    {
+      "key": "sfx/ui_click",
+      "path": ":/assets/audio/ui_click.wav",
+      "file": "assets/audio/ui_click.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 70,
+      "note": "按钮/装载页交互"
+    },
+    {
+      "key": "sfx/level_success",
+      "path": ":/assets/audio/level_success.wav",
+      "file": "assets/audio/level_success.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 950,
+      "note": "关卡成功返航"
+    },
+    {
+      "key": "sfx/level_fail",
+      "path": ":/assets/audio/level_fail.wav",
+      "file": "assets/audio/level_fail.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 780,
+      "note": "超时失败"
+    },
+    {
+      "key": "sfx/easter_egg_chime",
+      "path": ":/assets/audio/easter_egg_chime.wav",
+      "file": "assets/audio/easter_egg_chime.wav",
+      "format": "WAV PCM 16-bit 44.1kHz mono",
+      "duration_ms": 480,
+      "note": "彩蛋提示音（服从总音效开关）"
+    }
+  ]
+}

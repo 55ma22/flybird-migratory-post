@@ -1,0 +1,47 @@
+<RCC>
+    <qresource prefix="/">
+        <file>assets/audio/collision_penalty.wav</file>
+        <file>assets/audio/easter_egg_chime.wav</file>
+        <file>assets/audio/flap.wav</file>
+        <file>assets/audio/letter_land.wav</file>
+        <file>assets/audio/letter_launch.wav</file>
+        <file>assets/audio/letter_recover.wav</file>
+        <file>assets/audio/level_fail.wav</file>
+        <file>assets/audio/level_success.wav</file>
+        <file>assets/audio/mailbox_deliver.wav</file>
+        <file>assets/audio/ui_click.wav</file>
+        <file>assets/audio/wind_collect.wav</file>
+        <file>assets/audio/wind_release.wav</file>
+        <file>assets/bird/bird_flap_down.png</file>
+        <file>assets/bird/bird_flap_up.png</file>
+        <file>assets/bird/bird_glide.png</file>
+        <file>assets/bird/bird_idle.png</file>
+        <file>assets/bird/bird_wind_glow.png</file>
+        <file>assets/common/missing_placeholder.png</file>
+        <file>assets/letter/letter_a.png</file>
+        <file>assets/letter/letter_b.png</file>
+        <file>assets/letter/letter_c.png</file>
+        <file>assets/level/bg_level_1.png</file>
+        <file>assets/level/bg_level_2.png</file>
+        <file>assets/level/bg_level_3.png</file>
+        <file>assets/level/obstacle_hard_tile.png</file>
+        <file>assets/level/obstacle_safe_top.png</file>
+        <file>assets/level/post_office_zone.png</file>
+        <file>assets/level/recovery_point.png</file>
+        <file>assets/mailbox/mailbox_a_empty.png</file>
+        <file>assets/mailbox/mailbox_a_received.png</file>
+        <file>assets/mailbox/mailbox_b_empty.png</file>
+        <file>assets/mailbox/mailbox_b_received.png</file>
+        <file>assets/mailbox/mailbox_c_empty.png</file>
+        <file>assets/mailbox/mailbox_c_received.png</file>
+        <file>assets/ui/bubble_bg.png</file>
+        <file>assets/ui/icon_sound_off.png</file>
+        <file>assets/ui/icon_sound_on.png</file>
+        <file>assets/ui/icon_wind_empty.png</file>
+        <file>assets/ui/icon_wind_stored.png</file>
+        <file>assets/wind/wind_field_fixed.png</file>
+        <file>assets/wind/wind_field_temp.png</file>
+        <file>assets/wind/wind_source_available.png</file>
+        <file>assets/wind/wind_source_cooldown.png</file>
+    </qresource>
+</RCC>
