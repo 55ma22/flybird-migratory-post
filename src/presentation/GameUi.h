@@ -54,6 +54,8 @@ public:
     void showPause();
     void showResult(bool success, int score, const QString &reason);
     void showHint(const QString &text);
+    void showFeedback(const QString &eggCode, const QString &text);
+    bool isHintVisible() const;
     void showError(const QString &text);
     void clearOverlays();
     void clearWorld();
@@ -125,6 +127,8 @@ private:
     QFrame *m_hintBar = nullptr;
     QLabel *m_hintLabel = nullptr;
     QTimer *m_hintTimer = nullptr;
+    QLabel *m_bubble = nullptr;
+    QTimer *m_bubbleTimer = nullptr;
 
     QFrame *m_menuPanel = nullptr;
     QFrame *m_loadoutPanel = nullptr;

@@ -6,9 +6,9 @@
 
 1. **需求规格说明书 V1.1**
    - OOA/OOD 依赖 V1.1 的 FR-01～FR-13、DR-01～DR-04、AT-01～AT-16、18 个彩蛋的阈值与台词。
-   - 当前仓库只有旧版 V1.0。没有 V1.1 时，`EasterEggManager` 和验收测试无法按正式口径实现。
-   - M1 主链与 M2 的风场、音效、存档、选关、帮助已按现有 OOD 与临时约定实现；最终验收和 18 个彩蛋仍等待 V1.1。
-   - 18 个彩蛋的阈值/台词尚未取得，`EasterEggManager` 尚未实现。
+   - 当前仓库只有旧版 V1.0。没有 V1.1 时，验收测试无法按正式口径实现。
+   - M1/M2 主功能与 M3 的彩蛋引擎、18 条临时规则、2 秒气泡均已实现；M4 已打包。
+   - 18 个彩蛋的正式阈值/台词尚未取得；当前规则表位于 `EasterEggCatalog.cpp`，等待替换。
    - 需要：项目经理提供正式版本（并确认 `OOA-v1.0.docx`/`OOD-v1.0.docx` 是编码基线）。
 
 2. **三关固定地图的精确坐标表**
@@ -17,13 +17,13 @@
    - M2 已加入临时 [第二关](../../levels/level2.json) 和 [第三关](../../levels/level3.json)，三关的风源位置也是临时配置；正式坐标到位后统一替换。
 
 3. **A/B 开发线归属（暂缓）**
-   - **当前按单人开发推进，暂不作为开工阻塞**；后续真正分工时再确定。M1/M2 目前由一人完成全部共享类。
+   - **当前按单人开发推进，暂不作为开工阻塞**；后续真正分工时再确定。M1～M4 目前由一人完成全部共享类。
    - 资源文档的资产接入分工可作为后续拆分参考（A：Bird/Letter/DeliveryTask；B：Level/StaticObstacle/Mailbox/Wind*/SaveData/EasterEggManager）。
    - 尚未指定：`Game`、`GameUi`、`GameClock`、`ResourceManager`、`AudioManager`、`LevelRepository`、`ScoreCounter`、`ISaveStorage`、`JsonFileStorage`。拆分时必须保证 `Game`、`GameUi` 各只有一个 owner。
 
 4. **OOD “初稿，待评审”的确认**
    - 需确认 OOD V1.0 就是实现基线；若接口/状态设计有变，先更新设计文档再编码。
-   - M1/M2 的实现选择与偏差已记录到 [m1-implementation.md](m1-implementation.md) 和 [m2-implementation.md](m2-implementation.md)，需评审确认。
+   - M1～M4 的实现选择与偏差已记录到 [m1-implementation.md](m1-implementation.md)、[m2-implementation.md](m2-implementation.md)、[m3-implementation.md](m3-implementation.md)、[m4-release.md](m4-release.md)，需评审确认。
 
 ## 联调阶段需要拍板
 
@@ -37,7 +37,7 @@
 
 7. **ResourceManager 是否解析资源清单**
    - 资源文档 5.3.3 将“是否直接解析 `resource_manifest.json` 自动预加载”列为待拍板。
-   - M1/M2 采用代码内 key 表预加载图片与音效，manifest 仍作为文档/校对；是否保持待确认。
+   - M1～M3 采用代码内 key 表预加载图片与音效，manifest 仍作为文档/校对；是否保持待确认。
 
 ## 实现时发现的文档细节
 
@@ -67,15 +67,30 @@
 - 音效默认开启，12 个 WAV 全部预加载；UI 切换音效时立即尝试保存；无音量滑杆。主菜单与 HUD 都能切换音效。
 - 第二、三关的关卡名与布置是临时版本；风源位置也是临时配置。
 - 帮助页可从主菜单和暂停页进入；暂停页进入帮助后返回暂停页（不自动恢复行动）。
-- 18 个彩蛋及其 2 秒气泡、8 秒展示冷却尚未实现，等待 V1.1。
+
+## M3 已实现、待确认的约定
+
+- 18 个彩蛋已有目录、管理器、事件判定、2 秒气泡和 8 秒展示冷却；`EG-10/11` 冲突选 `EG-11`、其余同级按编号，`EG-15/16` 同关重试累计。
+- 当前 18 条阈值/台词是临时配置，不是 V1.1 数据；具体映射见 [m3-implementation.md](m3-implementation.md)。
+- 气泡固定在视口顶部居中、HUD 下方；资源设计文档把 `bubble_bg.png` 锚点标为“底部居中”，需要确认是否调整。
+- Game 已发出 OOD 事件列表中的绝大多数事件；`MissLetter` 只保留接口，尚未判定/发出，临时规则也没有使用它。
+- 气泡 2 秒由 GameUi 独立计时；8 秒冷却只在 Running 的固定步中递减。
+
+## M4 已实现、待确认的交付约定
+
+- Release 构建通过 14/14 CTest；Release UI 测试在真实 Windows 平台 8 项通过。
+- 发包目录 `D:\flybird-dev\dist\FlyBird`，zip 约 43.5 MB，SHA-256 见 [m4-release.md](m4-release.md)。
+- 采用绿色压缩包，无 MSI 安装器、无代码签名；未创建 GitHub Release。
+- 启动基线约 1.1 秒；闲置工作集约 200 MB。长时间稳定性和真实音频硬件故障注入未做。
 
 ## 环境与仓库状态
 
 10. **Qt 构建环境（已解决）**
     - 本机已安装 Qt 6.9.2 MinGW、MinGW 13.1、CMake 3.30.5、Ninja 1.12.1。
     - 本机 CMake 在中文路径下会崩溃，工程必须通过 ASCII 路径 `D:\flybird-dev\src` 构建；详情见 [local-build-environment.md](local-build-environment.md)。
-    - 已拆分为 `FlyBirdCore`、`FlyBirdShell`、`FlyBird` 三个目标；M2 后共 13 个 CTest 测试通过。
+    - 已拆分为 `FlyBirdCore`、`FlyBirdShell`、`FlyBird` 三个目标；M3/M4 后共 14 个 CTest 测试通过。
+    - Release 构建目录为 `D:\flybird-dev\build-release`，发布包位于 `D:\flybird-dev\dist`。
 
-11. **仓库与 M2 状态（已更新）**
-    - GitHub 私有仓库已建立，默认分支 `main`；M0/M1 及 M2 主体实现与测试见当前仓库。
-    - 尚未：邀请 collaborator、设置分支保护、创建 Milestones/Issues、安装 Qt Creator。
+11. **仓库与 M4 状态（已更新）**
+    - GitHub 私有仓库已建立，默认分支 `main`；M0～M4 实现与测试见当前仓库。
+    - 尚未：邀请 collaborator、设置分支保护、创建 Milestones/Issues、安装 Qt Creator、创建 GitHub Release。

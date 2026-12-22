@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFocusEvent>
+#include <QLabel>
 #include <QPushButton>
 #include <QtTest>
 
@@ -60,6 +61,7 @@ private slots:
     void loadoutRequiresASelection();
     void helpFromMenuAndPauseReturns();
     void allUnlockedLevelsLoadFromMenu();
+    void easterEggBubbleAppearsAndExpires();
 };
 
 void GameUiTest::menuLoadoutRunningPauseRetryFlow()
@@ -266,6 +268,28 @@ void GameUiTest::allUnlockedLevelsLoadFromMenu()
     level3Button->click();
     QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 1000);
     saveScreenshot(game, QStringLiteral("09-level3-loadout.png"));
+}
+
+void GameUiTest::easterEggBubbleAppearsAndExpires()
+{
+    GameHarness harness;
+    Game &game = harness.game();
+    game.show();
+    QTest::qWait(120);
+
+    QPushButton *levelButton = findLevelButton(game, 1);
+    QVERIFY(levelButton != nullptr);
+    levelButton->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 1000);
+
+    QLabel *bubble = game.findChild<QLabel *>(QStringLiteral("easterBubble"));
+    QVERIFY(bubble != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(bubble->isVisible(), 1000);
+    QCOMPARE(bubble->property("eggCode").toString(), QStringLiteral("EG-01"));
+    QVERIFY(!bubble->text().isEmpty());
+    saveScreenshot(game, QStringLiteral("10-easter-bubble.png"));
+
+    QTRY_VERIFY_WITH_TIMEOUT(!bubble->isVisible(), 3000);
 }
 
 QTEST_MAIN(GameUiTest)

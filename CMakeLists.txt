@@ -25,6 +25,8 @@ set(FLYBIRD_CORE_SOURCES
     src/control/LevelRepository.cpp
     src/control/ScoreCounter.cpp
     src/control/SaveData.cpp
+    src/control/EasterEggCatalog.cpp
+    src/control/EasterEggManager.cpp
     src/storage/JsonFileStorage.cpp
 )
 
@@ -80,6 +82,7 @@ add_core_test(tst_score tests/tst_score.cpp)
 add_core_test(tst_clock tests/tst_clock.cpp)
 add_core_test(tst_wind tests/tst_wind.cpp)
 add_core_test(tst_save tests/tst_save.cpp)
+add_core_test(tst_easter tests/tst_easter.cpp)
 
 qt_add_executable(tst_audio
     tests/tst_audio.cpp

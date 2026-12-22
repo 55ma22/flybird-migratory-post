@@ -31,6 +31,7 @@
 #include <QTimer>
 #include <QTransform>
 #include <QVBoxLayout>
+#include <QVariant>
 #include <QWidget>
 #include <QtMath>
 
@@ -118,6 +119,16 @@ GameUi::GameUi(QGraphicsView *view, ResourceManager *resources, AudioManager *au
         m_hintBar->hide();
     });
 
+    m_bubbleTimer = new QTimer(this);
+    m_bubbleTimer->setSingleShot(true);
+    connect(m_bubbleTimer, &QTimer::timeout, this, [this]() {
+        if (m_bubble != nullptr) {
+            m_bubble->hide();
+            m_bubble->clear();
+            m_bubble->setProperty("eggCode", QVariant());
+        }
+    });
+
     m_view->viewport()->installEventFilter(this);
     relayout();
 }
@@ -126,6 +137,9 @@ GameUi::~GameUi()
 {
     if (m_hintTimer != nullptr) {
         m_hintTimer->stop();
+    }
+    if (m_bubbleTimer != nullptr) {
+        m_bubbleTimer->stop();
     }
     clearWorld();
     delete m_overlay;
@@ -260,6 +274,14 @@ void GameUi::buildOverlay()
     m_hintLabel->setWordWrap(true);
     hintLayout->addWidget(m_hintLabel);
     rootLayout->addWidget(m_hintBar);
+
+    m_bubble = new QLabel(m_overlay);
+    m_bubble->setObjectName(QStringLiteral("easterBubble"));
+    m_bubble->setAlignment(Qt::AlignCenter);
+    m_bubble->setWordWrap(true);
+    m_bubble->setTextFormat(Qt::PlainText);
+    m_bubble->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    m_bubble->hide();
 }
 
 void GameUi::buildMenuPanel()
@@ -498,6 +520,9 @@ void GameUi::applyStyle()
         "QLabel#loadoutInfo { font-size: 14px; color: #d6e3ec; }"
         "QLabel#helpText { font-size: 14px; color: #d6e3ec; }"
         "QLabel#menuMessage { color: #ffb0b0; }"
+        "QLabel#easterBubble { border-image: url(:/assets/ui/bubble_bg.png) 0 0 0 0 stretch stretch; "
+        "color: #65452f; font-size: 12px; font-weight: 600; "
+        "padding: 10px 104px 20px 108px; background: transparent; }"
         "QLabel#resultScore { font-size: 22px; font-weight: 600; color: #ffe7b3; }"
         "QPushButton { background-color: #f4dfc0; color: #22303a; border: none; border-radius: 9px; "
         "padding: 9px 16px; font-size: 15px; font-weight: 600; }"
@@ -706,6 +731,25 @@ void GameUi::showHint(const QString &text)
     m_hintTimer->start(2000);
 }
 
+void GameUi::showFeedback(const QString &eggCode, const QString &text)
+{
+    if (m_bubble == nullptr) {
+        return;
+    }
+    m_bubble->setProperty("eggCode", eggCode);
+    m_bubble->setText(text);
+    m_bubble->show();
+    m_bubble->raise();
+    if (m_bubbleTimer != nullptr) {
+        m_bubbleTimer->start(2000);
+    }
+}
+
+bool GameUi::isHintVisible() const
+{
+    return m_hintBar != nullptr && m_hintBar->isVisible();
+}
+
 void GameUi::showError(const QString &text)
 {
     m_menuMessage->setText(text);
@@ -846,6 +890,13 @@ void GameUi::relayout()
     }
     if (m_overlay->layout() != nullptr) {
         m_overlay->layout()->activate();
+    }
+    if (m_bubble != nullptr) {
+        const int width = qMin(420, qMax(280, m_overlay->width() - 48));
+        m_bubble->setGeometry((m_overlay->width() - width) / 2, 64, width, 86);
+        if (m_bubble->isVisible()) {
+            m_bubble->raise();
+        }
     }
     m_overlay->raise();
 }

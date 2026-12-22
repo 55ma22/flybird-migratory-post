@@ -1,6 +1,7 @@
 #include "Game.h"
 
 #include "LevelRepository.h"
+#include "EventContext.h"
 #include "presentation/GameUi.h"
 
 #include "domain/Bird.h"
@@ -193,6 +194,8 @@ void Game::enterMainMenu()
     m_contacting.clear();
     m_settled = false;
     m_birdWasInPostOffice = false;
+    m_birdWasInNarrowPassage = false;
+    m_roundIsRetry = false;
     m_state = GameState::MainMenu;
 
     if (m_ui != nullptr) {
@@ -217,7 +220,7 @@ void Game::enterMainMenu()
     setFocus();
 }
 
-bool Game::startLevel(int levelId)
+bool Game::startLevel(int levelId, bool isRetry)
 {
     if (levelId < 1 || levelId > 3) {
         if (m_ui != nullptr) {
@@ -269,7 +272,10 @@ bool Game::startLevel(int levelId)
     m_bird = std::make_unique<Bird>(m_level->birdStart());
     m_tempWindField.reset();
     m_currentLevel = levelId;
+    m_roundIsRetry = isRetry;
+    m_birdWasInNarrowPassage = false;
     m_birdWasInPostOffice = m_level->isPostOffice(m_bird->position());
+    m_eggs.startRound(levelId, isRetry);
 
     if (m_scene != nullptr) {
         m_scene->setSceneRect(0.0, 0.0, m_level->worldWidth(), m_level->worldHeight());
@@ -280,6 +286,8 @@ bool Game::startLevel(int levelId)
     }
 
     enterLoadout();
+    notifyEvent(GameEvent::EnterLevel);
+    notifyEvent(GameEvent::OpenLoadout);
     return true;
 }
 
@@ -328,6 +336,7 @@ void Game::startFlying()
     m_accumulator = 0.0;
     clearInput();
     syncUi();
+    notifyEvent(GameEvent::StartFlying);
     setFocus();
 }
 
@@ -384,6 +393,7 @@ void Game::requestDrop()
 
     m_bird->applyLoad(m_task->carriedCount());
     m_audio.play(QStringLiteral("letter_launch"));
+    notifyEvent(GameEvent::DropLetter, QString(), launched->id());
     syncUi();
 }
 
@@ -415,9 +425,57 @@ bool Game::hasPendingLetters() const
     return false;
 }
 
+void Game::notifyEvent(GameEvent event,
+                       const QString &objectKey,
+                       const QString &letterId,
+                       const QString &mailboxAddress)
+{
+    EventContext context;
+    context.levelId = m_currentLevel;
+    context.event = event;
+    context.isRetry = event == GameEvent::RetryLevel ? true : m_roundIsRetry;
+    if (m_task != nullptr) {
+        context.remainingTime = m_task->remainingTime();
+        context.roundTime = qMax(0.0, GameConstants::TimeLimitSeconds - context.remainingTime);
+        context.carriedCount = m_task->carriedCount();
+        context.deliveredCount = m_task->deliveredCount();
+    }
+    if (m_bird != nullptr) {
+        context.birdPosition = m_bird->position();
+    }
+    context.objectKey = objectKey;
+    context.letterId = letterId;
+    context.mailboxAddress = mailboxAddress;
+
+    const QVector<const EasterEggRule *> candidates = m_eggs.evaluate(event, context);
+    if (candidates.isEmpty()) {
+        return;
+    }
+    if (m_ui != nullptr && m_ui->isHintVisible()) {
+        return;
+    }
+
+    const int selectedId = EasterEggManager::selectCandidate(candidates);
+    const EasterEggRule *rule = m_eggs.catalog().rule(selectedId);
+    if (rule == nullptr) {
+        return;
+    }
+
+    if (m_ui != nullptr) {
+        m_ui->showFeedback(rule->code, rule->line);
+    }
+    m_audio.play(rule->audioId.isEmpty()
+                     ? QStringLiteral("easter_egg_chime")
+                     : rule->audioId);
+    m_eggs.recordShown(rule->id);
+}
+
 void Game::restartGame()
 {
-    startLevel(m_currentLevel);
+    if (m_level != nullptr) {
+        notifyEvent(GameEvent::RetryLevel);
+    }
+    startLevel(m_currentLevel, true);
 }
 
 void Game::settle(bool success, const QString &reason)
@@ -454,6 +512,7 @@ void Game::settle(bool success, const QString &reason)
     if (m_ui != nullptr) {
         m_ui->showResult(success, m_score.currentScore(), finalReason);
     }
+    notifyEvent(success ? GameEvent::LevelSuccess : GameEvent::LevelFail);
     setFocus();
 }
 
@@ -464,10 +523,17 @@ void Game::updateRunning(qreal dt)
         return;
     }
 
+    m_eggs.update(dt);
     applyWindForces(dt);
 
     m_bird->updatePosition(dt);
     m_bird->clampHorizontally(m_level->worldWidth());
+
+    const bool inNarrowPassage = m_level->isNarrowPassage(m_bird->position());
+    if (inNarrowPassage && !m_birdWasInNarrowPassage) {
+        notifyEvent(GameEvent::EnterNarrowPassage);
+    }
+    m_birdWasInNarrowPassage = inNarrowPassage;
 
     for (const auto &letter : m_task->letters()) {
         letter->updatePosition(dt);
@@ -533,11 +599,16 @@ void Game::processWind(qreal dt)
         source->update(dt);
     }
 
+    bool tempFieldExpired = false;
     if (m_tempWindField != nullptr) {
         m_tempWindField->update(dt);
         if (m_tempWindField->isExpired()) {
             m_tempWindField.reset();
+            tempFieldExpired = true;
         }
+    }
+    if (tempFieldExpired) {
+        notifyEvent(GameEvent::WindFieldExpired);
     }
 
     if (m_bird->hasStoredWind()) {
@@ -555,6 +626,7 @@ void Game::processWind(qreal dt)
         if (source->collect()) {
             m_bird->storeWind();
             m_audio.play(QStringLiteral("wind_collect"));
+            notifyEvent(GameEvent::CollectWind, source->id());
             break;
         }
     }
@@ -592,6 +664,7 @@ void Game::requestReleaseWind()
     }
     m_tempWindField = std::move(field);
     m_audio.play(QStringLiteral("wind_release"));
+    notifyEvent(GameEvent::ReleaseWind);
     syncUi();
 }
 
@@ -603,6 +676,7 @@ bool Game::resolveCollisions()
 
     QSet<QString> newContacts;
     bool penaltyApplied = false;
+    QString firstPenaltyKey;
 
     for (const auto &obstacle : m_level->obstacles()) {
         const QRectF bounds = obstacle->bounds();
@@ -623,6 +697,9 @@ bool Game::resolveCollisions()
         if (!m_contacting.contains(obstacle->id())) {
             m_task->applyPenalty(GameConstants::ContactPenaltySeconds);
             penaltyApplied = true;
+            if (firstPenaltyKey.isEmpty()) {
+                firstPenaltyKey = obstacle->id();
+            }
         }
     }
 
@@ -632,6 +709,9 @@ bool Game::resolveCollisions()
         if (!m_contacting.contains(QStringLiteral("@top"))) {
             m_task->applyPenalty(GameConstants::ContactPenaltySeconds);
             penaltyApplied = true;
+            if (firstPenaltyKey.isEmpty()) {
+                firstPenaltyKey = QStringLiteral("@top");
+            }
         }
     }
 
@@ -641,12 +721,16 @@ bool Game::resolveCollisions()
         if (!m_contacting.contains(QStringLiteral("@bottom"))) {
             m_task->applyPenalty(GameConstants::ContactPenaltySeconds);
             penaltyApplied = true;
+            if (firstPenaltyKey.isEmpty()) {
+                firstPenaltyKey = QStringLiteral("@bottom");
+            }
         }
     }
 
     m_contacting = newContacts;
     if (penaltyApplied) {
         m_audio.play(QStringLiteral("collision_penalty"));
+        notifyEvent(GameEvent::Collision, firstPenaltyKey);
     }
     return penaltyApplied;
 }
@@ -671,6 +755,10 @@ void Game::processLetters()
                 if (mailbox->receive(letter->id())) {
                     m_task->markDelivered(letter->id());
                     m_audio.play(QStringLiteral("mailbox_deliver"));
+                    notifyEvent(GameEvent::MarkDelivered,
+                                QString(),
+                                letter->id(),
+                                mailbox->address());
                 }
                 delivered = true;
                 break;
@@ -696,6 +784,7 @@ void Game::processLetters()
         if (letterRect.bottom() >= m_level->worldHeight()) {
             if (letter->land(QPointF(position.x(), m_level->worldHeight() - halfHeight))) {
                 m_audio.play(QStringLiteral("letter_land"));
+                notifyEvent(GameEvent::LetterLanded, QString(), letter->id());
             }
             continue;
         }
@@ -707,6 +796,7 @@ void Game::processLetters()
                 && letterRect.bottom() >= bounds.top()) {
                 if (letter->land(QPointF(position.x(), bounds.top() - halfHeight))) {
                     m_audio.play(QStringLiteral("letter_land"));
+                    notifyEvent(GameEvent::LetterLanded, QString(), letter->id());
                 }
                 const QString recoveryPointId = obstacle->recoveryPointId();
                 if (!recoveryPointId.isEmpty()) {
@@ -730,6 +820,7 @@ void Game::processRecovery()
     }
 
     bool recoveredAny = false;
+    QString recoveredLetterId;
     for (const auto &letter : m_task->letters()) {
         if (letter->state() != LetterState::Landed) {
             continue;
@@ -737,12 +828,14 @@ void Game::processRecovery()
         if (letter->canRecover(m_bird->position())
             && m_task->recoverLetter(letter->id())) {
             recoveredAny = true;
+            recoveredLetterId = letter->id();
         }
     }
 
     if (recoveredAny) {
         m_bird->applyLoad(m_task->carriedCount());
         m_audio.play(QStringLiteral("letter_recover"));
+        notifyEvent(GameEvent::RecoverLetter, QString(), recoveredLetterId);
     }
 }
 
@@ -765,6 +858,7 @@ void Game::processPostOffice()
     if (inside && !m_birdWasInPostOffice && hasPendingLetters()) {
         m_birdWasInPostOffice = inside;
         enterLoadout();
+        notifyEvent(GameEvent::OpenLoadout);
         return;
     }
 
@@ -1006,6 +1100,7 @@ void Game::onHelpRequested()
     if (m_ui != nullptr) {
         m_ui->showHelp();
     }
+    notifyEvent(GameEvent::OpenHelp);
     setFocus();
 }
 
@@ -1046,6 +1141,7 @@ void Game::onSoundToggleRequested()
     if (enabled) {
         m_audio.play(QStringLiteral("ui_click"));
     }
+    notifyEvent(GameEvent::ToggleSound);
 }
 
 void Game::onLoadoutSubmitted(const QStringList &ids)
@@ -1061,6 +1157,7 @@ void Game::onLoadoutSubmitted(const QStringList &ids)
     }
 
     m_bird->applyLoad(m_task->carriedCount());
+    notifyEvent(GameEvent::ConfirmLoadout);
     startFlying();
 }
 
@@ -1091,6 +1188,7 @@ void Game::onMainMenu()
 
 void Game::onQuit()
 {
+    notifyEvent(GameEvent::QuitRequest);
     if (!m_saveData.isWriteBlocked()) {
         m_saveData.save(&m_storage);
     }

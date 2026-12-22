@@ -2,6 +2,8 @@
 
 记录时间：2026-12-22。对应 M1 之后的视觉、风场、音效、存档、选关与帮助功能。
 
+> 后续状态：M3 已实现 `EasterEggManager`、18 条临时彩蛋规则和 2 秒气泡；当前测试总数为 14。记录见 [m3-implementation.md](m3-implementation.md)；Release 打包见 [m4-release.md](m4-release.md)。
+
 ## 完成范围
 
 - 小鸟显示从 32×24 放大到 **48×36**（碰撞盒仍为 24×18），四姿态与蓄风发光层同步放大。
@@ -60,7 +62,7 @@
 
 ## 测试
 
-当前 CTest 共 13 项，全部通过：
+M2 阶段 CTest 为 13 项；M3/M4 后当前共 14 项（新增 `tst_easter`），全部通过：
 
 - 原有 10 项基础上保留 `tst_smoke`、`tst_bird`、`tst_letter`、`tst_delivery`、`tst_collision`、`tst_level`、`tst_score`、`tst_clock`、`tst_game_ui`、`tst_game_flow`。
 - 新增 `tst_wind`：风场包含/边界、风源 8 秒刷新、信件风力上限。
@@ -72,7 +74,7 @@
 
 ## 待确认 / 尚未完成
 
-- **18 个彩蛋**：V1.1 的阈值、事件计数和台词仍缺失；`EasterEggManager` 与彩蛋气泡尚未实现，因此不能声称 M2 全部完成。
+- **18 个彩蛋**：M3 已实现彩蛋目录、管理器、事件链路和气泡；V1.1 的正式阈值、台词仍缺失，当前使用临时规则，详见 [m3-implementation.md](m3-implementation.md)。
 - **正式三关坐标**：第二、三关为临时地图，第一关风源位置也是临时配置；正式坐标表到位后应统一替换三份 JSON。
 - 时间耗尽失败仍由领域测试覆盖，未再做满 180 秒的 UI 端到端测试。
 - 音频硬件不可用时的静默降级未做人工故障注入验证。

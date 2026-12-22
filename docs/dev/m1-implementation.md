@@ -2,7 +2,7 @@
 
 记录时间：2026-12-22。对应 OOD 中的主链用例，当前由单人开发推进。
 
-> 后续状态：M2 已接入风场、音效、存档、三关选关和帮助页，并把鸟的显示尺寸放大到 48×36；M1 中“10 个测试 / 1 关临时地图”等表述是当时状态。当前进度见 [m2-implementation.md](m2-implementation.md)。
+> 后续状态：M2 已接入风场、音效、存档、三关选关和帮助页，并把鸟的显示尺寸放大到 48×36；M3 已接入彩蛋引擎/气泡（临时规则）；M4 已完成 Release 打包。M1 中“10 个测试 / 1 关临时地图”等表述是当时状态。当前进度见 [m2-implementation.md](m2-implementation.md)、[m3-implementation.md](m3-implementation.md)、[m4-release.md](m4-release.md)。
 
 ## 完成范围
 
@@ -102,12 +102,12 @@
 
 `tst_game_flow` 使用测试专用关卡 `tests/test_levels/level1.json`：邮局为底部条带、三只邮箱覆盖整个世界，并故意在出生点放一个硬障碍。它不属于正式关卡数据。
 
-M1 阶段为 10 个 CTest 测试全部通过；M2 后总数增加到 13 个，详见 [m2-implementation.md](m2-implementation.md)。
+M1 阶段为 10 个 CTest 测试全部通过；M2 后为 13 个，M3/M4 后为 14 个，详见 [m2-implementation.md](m2-implementation.md)、[m3-implementation.md](m3-implementation.md)、[m4-release.md](m4-release.md)。
 
 ## 尚未完成 / 下一步
 
 - 需求 V1.1 与三关正式坐标表仍未取得；18 个彩蛋阈值/台词、AT-01～AT-16 无法按正式口径实现。
 - 时间耗尽失败路径：领域层已有“时间耗尽/扣时至零”的测试；`Game` 中由 `updateRunning` 在碰撞后检查 `timeExpired()` 并调用 `settle(false)`。尚未做持续满 180 秒的 UI 端到端测试；后续可考虑给测试提供可控时钟或测试用时间上限。
-- M2 已实现风场、存档、音效、帮助、关卡选择；彩蛋仍等待 V1.1。
+- M2 已实现风场、存档、音效、帮助、关卡选择；M3 已实现彩蛋引擎/气泡与临时 18 条规则；正式彩蛋数据仍等待 V1.1。
 - A/B 开发线分工暂缓。
 - Qt Creator 尚未安装，当前用命令行 / VS Code 开发。

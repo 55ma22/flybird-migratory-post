@@ -8,7 +8,9 @@
 
 #include <memory>
 
+#include "EasterEggManager.h"
 #include "GameClock.h"
+#include "GameEvent.h"
 #include "GameState.h"
 #include "SaveData.h"
 #include "ScoreCounter.h"
@@ -58,7 +60,7 @@ private slots:
 
 private:
     void enterMainMenu();
-    bool startLevel(int levelId);
+    bool startLevel(int levelId, bool isRetry = false);
     void enterLoadout();
     void startFlying();
     void togglePause();
@@ -80,6 +82,10 @@ private:
     void preloadAudio();
     void clearInput();
     void updateHorizontalInput();
+    void notifyEvent(GameEvent event,
+                     const QString &objectKey = QString(),
+                     const QString &letterId = QString(),
+                     const QString &mailboxAddress = QString());
     bool hasPendingLetters() const;
 
     QGraphicsScene *m_scene = nullptr;
@@ -95,6 +101,7 @@ private:
     std::unique_ptr<WindField> m_tempWindField;
     GameClock m_clock;
     ScoreCounter m_score;
+    EasterEggManager m_eggs;
 
     QTimer *m_timer = nullptr;
     QSet<QString> m_contacting;
@@ -107,6 +114,8 @@ private:
     bool m_keyA = false;
     bool m_keyD = false;
     bool m_birdWasInPostOffice = false;
+    bool m_birdWasInNarrowPassage = false;
+    bool m_roundIsRetry = false;
     bool m_settled = false;
 };
 
