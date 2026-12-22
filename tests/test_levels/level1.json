@@ -1,0 +1,56 @@
+{
+  "id": 1,
+  "name": "流程测试关",
+  "note": "仅供 UI 端到端测试使用：邮局位于底部条带，三个超大邮箱覆盖整个世界，便于测试投递、返航以及离开/重新进入邮局触发补装。",
+  "world": {
+    "width": 3200,
+    "height": 1080
+  },
+  "postOffice": {
+    "x": 0,
+    "y": 800,
+    "width": 3200,
+    "height": 280
+  },
+  "birdStart": {
+    "x": 140,
+    "y": 980
+  },
+  "mailboxes": [
+    {
+      "address": "A",
+      "x": 0,
+      "y": 0,
+      "width": 3200,
+      "height": 1080
+    },
+    {
+      "address": "B",
+      "x": 0,
+      "y": 0,
+      "width": 3200,
+      "height": 1080
+    },
+    {
+      "address": "C",
+      "x": 0,
+      "y": 0,
+      "width": 3200,
+      "height": 1080
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "test.stone.start",
+      "x": 60,
+      "y": 900,
+      "width": 100,
+      "height": 100,
+      "topSafe": false,
+      "recoveryPointId": ""
+    }
+  ],
+  "recoveryPoints": [],
+  "windSources": [],
+  "narrowPassages": []
+}

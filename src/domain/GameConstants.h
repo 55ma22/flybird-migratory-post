@@ -1,0 +1,57 @@
+#ifndef GAMECONSTANTS_H
+#define GAMECONSTANTS_H
+
+#include <QtGlobal>
+
+namespace GameConstants
+{
+inline constexpr qreal WorldWidth = 3200.0;
+inline constexpr qreal WorldHeight = 1080.0;
+
+inline constexpr int MaxLetters = 3;
+inline constexpr int LevelCount = 3;
+
+inline constexpr qreal BirdDisplayWidth = 32.0;
+inline constexpr qreal BirdDisplayHeight = 24.0;
+inline constexpr qreal BirdCollisionWidth = 24.0;
+inline constexpr qreal BirdCollisionHeight = 18.0;
+inline constexpr qreal BirdHorizontalSpeed = 160.0;
+inline constexpr qreal BirdGravityBase = 900.0;
+inline constexpr qreal BirdGravityPerLetter = 120.0;
+inline constexpr qreal BirdFlapBase = -300.0;
+inline constexpr qreal BirdFlapPerLetter = 30.0;
+inline constexpr qreal BirdMaxFallBase = 420.0;
+inline constexpr qreal BirdMaxFallPerLetter = 30.0;
+inline constexpr qreal BirdFlapCooldown = 0.18;
+inline constexpr qreal BirdInitialX = 140.0;
+inline constexpr qreal BirdInitialY = 980.0;
+
+inline constexpr qreal LetterDisplayWidth = 20.0;
+inline constexpr qreal LetterDisplayHeight = 14.0;
+inline constexpr qreal LetterCollisionWidth = 20.0;
+inline constexpr qreal LetterCollisionHeight = 14.0;
+inline constexpr qreal LetterGravity = 600.0;
+inline constexpr qreal LetterLaunchBoost = 120.0;
+inline constexpr qreal LetterLaunchVelocityY = -60.0;
+
+inline constexpr qreal MailboxWidth = 48.0;
+inline constexpr qreal MailboxHeight = 36.0;
+inline constexpr qreal RecoveryPointWidth = 48.0;
+inline constexpr qreal RecoveryPointHeight = 64.0;
+inline constexpr qreal HardTileSize = 64.0;
+inline constexpr qreal SafeTopHeight = 16.0;
+
+inline constexpr qreal RecoverDelaySeconds = 0.5;
+inline constexpr qreal RecoverDistance = 48.0;
+inline constexpr qreal TimeLimitSeconds = 180.0;
+inline constexpr qreal ContactPenaltySeconds = 5.0;
+
+inline constexpr qreal FixedStepSeconds = 1.0 / 60.0;
+inline constexpr qreal MaxFrameSeconds = 0.05;
+inline constexpr int MaxStepsPerFrame = 3;
+inline constexpr int FrameIntervalMs = 16;
+
+inline constexpr int ScoreBase = 300;
+}
+
+#endif // GAMECONSTANTS_H

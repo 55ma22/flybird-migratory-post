@@ -1,0 +1,867 @@
+#include "GameUi.h"
+
+#include "ResourceManager.h"
+
+#include "domain/Bird.h"
+#include "domain/DeliveryTask.h"
+#include "domain/GameConstants.h"
+#include "domain/Level.h"
+#include "domain/Letter.h"
+#include "domain/Mailbox.h"
+#include "domain/StaticObstacle.h"
+
+#include <QCheckBox>
+#include <QColor>
+#include <QEvent>
+#include <QFont>
+#include <QFrame>
+#include <QGraphicsItem>
+#include <QGraphicsScene>
+#include <QGraphicsView>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLayout>
+#include <QPushButton>
+#include <QSizePolicy>
+#include <QTimer>
+#include <QTransform>
+#include <QVBoxLayout>
+#include <QWidget>
+#include <QtMath>
+
+namespace {
+
+QString letterDisplayName(const QString &id)
+{
+    if (id == QStringLiteral("A")) {
+        return QStringLiteral("A · 红蜡封");
+    }
+    if (id == QStringLiteral("B")) {
+        return QStringLiteral("B · 蓝蜡封");
+    }
+    if (id == QStringLiteral("C")) {
+        return QStringLiteral("C · 绿蜡封");
+    }
+    return id;
+}
+
+QString letterColor(const QString &id)
+{
+    if (id == QStringLiteral("A")) {
+        return QStringLiteral("#ff9a9a");
+    }
+    if (id == QStringLiteral("B")) {
+        return QStringLiteral("#84b9ff");
+    }
+    if (id == QStringLiteral("C")) {
+        return QStringLiteral("#93e39f");
+    }
+    return QStringLiteral("#e6edf2");
+}
+
+QString letterStateText(LetterState state)
+{
+    switch (state) {
+    case LetterState::PendingPickup:
+        return QStringLiteral("待取");
+    case LetterState::Carried:
+        return QStringLiteral("已携带");
+    case LetterState::InFlight:
+        return QStringLiteral("飞行中");
+    case LetterState::Landed:
+        return QStringLiteral("已落地");
+    case LetterState::Delivered:
+        return QStringLiteral("已送达");
+    }
+    return QString();
+}
+
+QString letterResourcePath(const QString &id)
+{
+    return QStringLiteral(":/assets/letter/letter_%1.png").arg(id.toLower());
+}
+
+QString controlHintText()
+{
+    return QStringLiteral(
+        "A/D 移动 · 空格 振翅 · 1/2/3 选信 · Q 投信\n"
+        "靠近落地信自动回收 · Esc 暂停");
+}
+
+} // namespace
+
+GameUi::GameUi(QGraphicsView *view, ResourceManager *resources, QObject *parent)
+    : QObject(parent)
+    , m_view(view)
+    , m_resources(resources)
+{
+    Q_ASSERT(m_view != nullptr);
+    Q_ASSERT(m_resources != nullptr);
+
+    buildOverlay();
+    applyStyle();
+    hideAllPanels();
+    setHudVisible(false);
+
+    m_hintTimer = new QTimer(this);
+    m_hintTimer->setSingleShot(true);
+    connect(m_hintTimer, &QTimer::timeout, this, [this]() {
+        m_hintBar->hide();
+    });
+
+    m_view->viewport()->installEventFilter(this);
+    relayout();
+}
+
+GameUi::~GameUi()
+{
+    if (m_hintTimer != nullptr) {
+        m_hintTimer->stop();
+    }
+    clearWorld();
+    delete m_overlay;
+    m_overlay = nullptr;
+}
+
+void GameUi::bind(QGraphicsScene *scene)
+{
+    m_scene = scene;
+}
+
+QLabel *GameUi::makeTitle(const QString &text)
+{
+    auto *label = new QLabel(text);
+    label->setObjectName(QStringLiteral("title"));
+    label->setAlignment(Qt::AlignCenter);
+    label->setWordWrap(true);
+    return label;
+}
+
+QLabel *GameUi::makeBodyLabel(const QString &text)
+{
+    auto *label = new QLabel(text);
+    label->setObjectName(QStringLiteral("body"));
+    label->setWordWrap(true);
+    return label;
+}
+
+QPushButton *GameUi::makeButton(const QString &text)
+{
+    auto *button = new QPushButton(text);
+    button->setObjectName(QStringLiteral("action"));
+    button->setFocusPolicy(Qt::NoFocus);
+    button->setCursor(Qt::PointingHandCursor);
+    button->setMinimumHeight(38);
+    button->setAutoDefault(false);
+    return button;
+}
+
+void GameUi::buildOverlay()
+{
+    m_overlay = new QWidget(m_view);
+    m_overlay->setObjectName(QStringLiteral("gameOverlay"));
+    m_overlay->setFocusPolicy(Qt::NoFocus);
+
+    m_menuBackdrop = new QLabel(m_overlay);
+    m_menuBackdrop->setObjectName(QStringLiteral("menuBackdrop"));
+    m_menuBackdrop->setScaledContents(true);
+    m_menuBackdrop->setPixmap(m_resources->pixmap(QStringLiteral(":/assets/level/bg_level_1.png")));
+    m_menuBackdrop->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+    m_menuBackdrop->lower();
+
+    auto *rootLayout = new QVBoxLayout(m_overlay);
+    rootLayout->setContentsMargins(18, 18, 18, 18);
+    rootLayout->setSpacing(10);
+
+    m_hudBar = new QFrame(m_overlay);
+    m_hudBar->setObjectName(QStringLiteral("hudBar"));
+    auto *hudLayout = new QHBoxLayout(m_hudBar);
+    hudLayout->setContentsMargins(16, 9, 16, 9);
+    hudLayout->setSpacing(22);
+
+    m_scoreLabel = new QLabel;
+    m_timeLabel = new QLabel;
+    m_carriedLabel = new QLabel;
+    m_deliveredLabel = new QLabel;
+    m_targetLabel = new QLabel;
+    for (QLabel *label : {m_scoreLabel, m_timeLabel, m_carriedLabel, m_deliveredLabel, m_targetLabel}) {
+        label->setObjectName(QStringLiteral("hudLabel"));
+        hudLayout->addWidget(label);
+    }
+    hudLayout->addStretch(1);
+    rootLayout->addWidget(m_hudBar);
+
+    m_centerArea = new QWidget(m_overlay);
+    m_centerArea->setObjectName(QStringLiteral("centerArea"));
+    auto *centerLayout = new QGridLayout(m_centerArea);
+    centerLayout->setContentsMargins(0, 0, 0, 0);
+    centerLayout->setSpacing(0);
+    centerLayout->setRowStretch(0, 1);
+    centerLayout->setColumnStretch(0, 1);
+
+    buildMenuPanel();
+    buildLoadoutPanel();
+    buildPausePanel();
+    buildResultPanel();
+
+    centerLayout->addWidget(m_menuPanel, 0, 0, Qt::AlignCenter);
+    centerLayout->addWidget(m_loadoutPanel, 0, 0, Qt::AlignCenter);
+    centerLayout->addWidget(m_pausePanel, 0, 0, Qt::AlignCenter);
+    centerLayout->addWidget(m_resultPanel, 0, 0, Qt::AlignCenter);
+    rootLayout->addWidget(m_centerArea, 1);
+
+    m_hintBar = new QFrame(m_overlay);
+    m_hintBar->setObjectName(QStringLiteral("hintBar"));
+    auto *hintLayout = new QHBoxLayout(m_hintBar);
+    hintLayout->setContentsMargins(14, 8, 14, 8);
+    m_hintLabel = new QLabel(controlHintText());
+    m_hintLabel->setObjectName(QStringLiteral("hintLabel"));
+    m_hintLabel->setAlignment(Qt::AlignCenter);
+    m_hintLabel->setWordWrap(true);
+    hintLayout->addWidget(m_hintLabel);
+    rootLayout->addWidget(m_hintBar);
+}
+
+void GameUi::buildMenuPanel()
+{
+    m_menuPanel = new QFrame;
+    m_menuPanel->setObjectName(QStringLiteral("panel"));
+    m_menuPanel->setMinimumWidth(460);
+    m_menuPanel->setMaximumWidth(560);
+
+    auto *layout = new QVBoxLayout(m_menuPanel);
+    layout->setContentsMargins(38, 32, 38, 32);
+    layout->setSpacing(14);
+
+    layout->addWidget(makeTitle(QStringLiteral("候鸟邮局")));
+
+    auto *subtitle = makeBodyLabel(QStringLiteral("FlyBird · 第 1 关 晨曦海滨"));
+    subtitle->setObjectName(QStringLiteral("subtitle"));
+    subtitle->setAlignment(Qt::AlignCenter);
+    layout->addWidget(subtitle);
+
+    auto *intro = makeBodyLabel(QStringLiteral(
+        "三封信，三只邮箱，一次返航。\n"
+        "把信送到对应邮箱，并在 180 秒内飞回邮局。\n"
+        "A/D 移动 · 空格振翅 · 1/2/3 选信 · Q 投信"));
+    intro->setAlignment(Qt::AlignCenter);
+    layout->addSpacing(6);
+    layout->addWidget(intro);
+
+    m_menuMessage = new QLabel;
+    m_menuMessage->setObjectName(QStringLiteral("menuMessage"));
+    m_menuMessage->setWordWrap(true);
+    m_menuMessage->setAlignment(Qt::AlignCenter);
+    m_menuMessage->hide();
+    layout->addWidget(m_menuMessage);
+
+    auto *startButton = makeButton(QStringLiteral("开始游戏"));
+    auto *quitButton = makeButton(QStringLiteral("退出游戏"));
+    connect(startButton, &QPushButton::clicked, this, &GameUi::startGameRequested);
+    connect(quitButton, &QPushButton::clicked, this, &GameUi::quitRequested);
+    layout->addSpacing(6);
+    layout->addWidget(startButton);
+    layout->addWidget(quitButton);
+}
+
+void GameUi::buildLoadoutPanel()
+{
+    m_loadoutPanel = new QFrame;
+    m_loadoutPanel->setObjectName(QStringLiteral("panel"));
+    m_loadoutPanel->setMinimumWidth(520);
+    m_loadoutPanel->setMaximumWidth(680);
+
+    auto *layout = new QVBoxLayout(m_loadoutPanel);
+    layout->setContentsMargins(32, 28, 32, 28);
+    layout->setSpacing(14);
+
+    m_loadoutTitle = makeTitle(QStringLiteral("装载信件"));
+    layout->addWidget(m_loadoutTitle);
+
+    m_loadoutInfo = new QLabel;
+    m_loadoutInfo->setObjectName(QStringLiteral("loadoutInfo"));
+    m_loadoutInfo->setWordWrap(true);
+    m_loadoutInfo->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    layout->addWidget(m_loadoutInfo);
+
+    m_loadoutList = new QWidget;
+    m_loadoutListLayout = new QVBoxLayout(m_loadoutList);
+    m_loadoutListLayout->setContentsMargins(0, 0, 0, 0);
+    m_loadoutListLayout->setSpacing(8);
+    layout->addWidget(m_loadoutList);
+
+    auto *buttonRow = new QHBoxLayout;
+    buttonRow->setSpacing(10);
+    m_loadoutSubmit = makeButton(QStringLiteral("出发"));
+    m_loadoutContinue = makeButton(QStringLiteral("继续飞行"));
+    m_loadoutBack = makeButton(QStringLiteral("返回主菜单"));
+    buttonRow->addWidget(m_loadoutSubmit);
+    buttonRow->addWidget(m_loadoutContinue);
+    buttonRow->addWidget(m_loadoutBack);
+    layout->addLayout(buttonRow);
+
+    connect(m_loadoutSubmit, &QPushButton::clicked, this, [this]() {
+        QStringList ids;
+        for (int i = 0; i < m_loadoutChecks.size(); ++i) {
+            if (m_loadoutChecks.at(i)->isChecked()) {
+                ids.append(m_loadoutCheckIds.at(i));
+            }
+        }
+        if (!ids.isEmpty()) {
+            emit loadoutSubmitted(ids);
+        }
+    });
+    connect(m_loadoutContinue, &QPushButton::clicked, this, &GameUi::loadoutCancelled);
+    connect(m_loadoutBack, &QPushButton::clicked, this, &GameUi::mainMenuRequested);
+
+    m_loadoutContinue->setVisible(false);
+}
+
+void GameUi::buildPausePanel()
+{
+    m_pausePanel = new QFrame;
+    m_pausePanel->setObjectName(QStringLiteral("panel"));
+    m_pausePanel->setMinimumWidth(400);
+    m_pausePanel->setMaximumWidth(500);
+
+    auto *layout = new QVBoxLayout(m_pausePanel);
+    layout->setContentsMargins(34, 28, 34, 28);
+    layout->setSpacing(14);
+
+    layout->addWidget(makeTitle(QStringLiteral("已暂停")));
+
+    m_pauseInfo = makeBodyLabel(QString());
+    m_pauseInfo->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_pauseInfo);
+
+    auto *resumeButton = makeButton(QStringLiteral("继续游戏"));
+    auto *retryButton = makeButton(QStringLiteral("重试本关"));
+    auto *quitButton = makeButton(QStringLiteral("退出游戏"));
+    connect(resumeButton, &QPushButton::clicked, this, &GameUi::resumeRequested);
+    connect(retryButton, &QPushButton::clicked, this, &GameUi::retryRequested);
+    connect(quitButton, &QPushButton::clicked, this, &GameUi::quitRequested);
+
+    layout->addSpacing(6);
+    layout->addWidget(resumeButton);
+    layout->addWidget(retryButton);
+    layout->addWidget(quitButton);
+}
+
+void GameUi::buildResultPanel()
+{
+    m_resultPanel = new QFrame;
+    m_resultPanel->setObjectName(QStringLiteral("panel"));
+    m_resultPanel->setMinimumWidth(460);
+    m_resultPanel->setMaximumWidth(600);
+
+    auto *layout = new QVBoxLayout(m_resultPanel);
+    layout->setContentsMargins(34, 28, 34, 28);
+    layout->setSpacing(12);
+
+    m_resultTitle = makeTitle(QStringLiteral("配送结果"));
+    layout->addWidget(m_resultTitle);
+
+    m_resultReason = makeBodyLabel(QString());
+    m_resultReason->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_resultReason);
+
+    m_resultScore = new QLabel;
+    m_resultScore->setObjectName(QStringLiteral("resultScore"));
+    m_resultScore->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_resultScore);
+
+    auto *retryButton = makeButton(QStringLiteral("重试本关"));
+    auto *menuButton = makeButton(QStringLiteral("返回主菜单"));
+    auto *quitButton = makeButton(QStringLiteral("退出游戏"));
+    connect(retryButton, &QPushButton::clicked, this, &GameUi::retryRequested);
+    connect(menuButton, &QPushButton::clicked, this, &GameUi::mainMenuRequested);
+    connect(quitButton, &QPushButton::clicked, this, &GameUi::quitRequested);
+
+    layout->addSpacing(4);
+    layout->addWidget(retryButton);
+    layout->addWidget(menuButton);
+    layout->addWidget(quitButton);
+}
+
+void GameUi::applyStyle()
+{
+    m_overlay->setStyleSheet(QStringLiteral(
+        "QWidget#gameOverlay { background: transparent; }"
+        "QFrame#hudBar, QFrame#hintBar { background-color: rgba(19, 31, 42, 196); border-radius: 12px; }"
+        "QFrame#panel { background-color: rgba(20, 30, 42, 238); "
+        "border: 1px solid rgba(255, 255, 255, 42); border-radius: 18px; }"
+        "QLabel { color: #f6f2e7; }"
+        "QLabel#title { font-size: 34px; font-weight: 700; }"
+        "QLabel#subtitle { font-size: 16px; color: #d6e7f2; }"
+        "QLabel#hudLabel { font-size: 14px; color: #f6f2e7; }"
+        "QLabel#hintLabel { font-size: 13px; color: #d6e3ec; }"
+        "QLabel#loadoutInfo { font-size: 14px; color: #d6e3ec; }"
+        "QLabel#menuMessage { color: #ffb0b0; }"
+        "QLabel#resultScore { font-size: 22px; font-weight: 600; color: #ffe7b3; }"
+        "QPushButton { background-color: #f4dfc0; color: #22303a; border: none; border-radius: 9px; "
+        "padding: 9px 16px; font-size: 15px; font-weight: 600; }"
+        "QPushButton:hover { background-color: #fff0d7; }"
+        "QPushButton:pressed { background-color: #e7cba5; }"
+        "QPushButton:disabled { background-color: #7f8b95; color: #d6dde2; }"
+        "QCheckBox { color: #f3ede0; spacing: 6px; font-size: 14px; }"
+    ));
+}
+
+void GameUi::showMainMenu()
+{
+    m_hintTimer->stop();
+    m_hintBar->hide();
+    m_menuMessage->clear();
+    m_menuMessage->hide();
+    hideAllPanels();
+    setHudVisible(false);
+    m_menuBackdrop->show();
+    m_menuPanel->show();
+    relayout();
+}
+
+void GameUi::showLoadout(const Level *level, const DeliveryTask *task)
+{
+    m_hintTimer->stop();
+    m_hintBar->hide();
+    hideAllPanels();
+    setHudVisible(false);
+
+    m_loadoutStarted = task->started();
+    m_loadoutTitle->setText(QStringLiteral("装载信件 · %1").arg(level->name()));
+
+    rebuildLoadoutRows(level, task);
+
+    const QString stats = QStringLiteral("剩余 %1 秒 · 携带 %2/%3 · 送达 %4/%3")
+                              .arg(qMax(0, static_cast<int>(qCeil(task->remainingTime()))))
+                              .arg(task->carriedCount())
+                              .arg(GameConstants::MaxLetters)
+                              .arg(task->deliveredCount());
+    const QString instruction = m_loadoutStarted
+        ? QStringLiteral("补装不会重置剩余时间。选择待取信后出发，或直接继续飞行。")
+        : QStringLiteral("选择 1～3 封待取信，然后出发。");
+    m_loadoutInfo->setText(instruction + QStringLiteral("\n") + stats
+                           + QStringLiteral("\n") + controlHintText());
+
+    m_loadoutSubmit->setText(m_loadoutStarted
+                                 ? QStringLiteral("补装并出发")
+                                 : QStringLiteral("出发"));
+    m_loadoutContinue->setVisible(m_loadoutStarted);
+    updateLoadoutButtons();
+
+    m_loadoutPanel->show();
+    relayout();
+}
+
+void GameUi::showStatusBar(int score, qreal remainingTime, int carriedCount,
+                           bool hasStoredWind, const QString &targetAddress,
+                           int deliveredCount)
+{
+    Q_UNUSED(hasStoredWind);
+
+    hideAllPanels();
+    setHudVisible(true);
+    if (!m_hintTimer->isActive()) {
+        m_hintBar->hide();
+    }
+
+    m_scoreLabel->setText(QStringLiteral("得分 %1").arg(score));
+    m_timeLabel->setText(QStringLiteral("剩余 %1s")
+                             .arg(qMax(0, static_cast<int>(qCeil(remainingTime)))));
+    m_carriedLabel->setText(QStringLiteral("携带 %1/%2")
+                                .arg(carriedCount)
+                                .arg(GameConstants::MaxLetters));
+    m_deliveredLabel->setText(QStringLiteral("送达 %1/%2")
+                                  .arg(deliveredCount)
+                                  .arg(GameConstants::MaxLetters));
+
+    if (deliveredCount >= GameConstants::MaxLetters) {
+        m_targetLabel->setText(QStringLiteral("当前目标：已全部送达 · 返回邮局"));
+    } else if (targetAddress.isEmpty()) {
+        m_targetLabel->setText(QStringLiteral("当前目标：—"));
+    } else {
+        m_targetLabel->setText(QStringLiteral("当前目标：%1").arg(targetAddress));
+    }
+}
+
+void GameUi::showPause()
+{
+    hideAllPanels();
+    setHudVisible(true);
+    m_hintTimer->stop();
+    m_hintBar->hide();
+
+    if (m_task != nullptr) {
+        m_pauseInfo->setText(QStringLiteral("已送达 %1/%2 · 剩余 %3 秒")
+                                 .arg(m_task->deliveredCount())
+                                 .arg(GameConstants::MaxLetters)
+                                 .arg(qMax(0, static_cast<int>(qCeil(m_task->remainingTime())))));
+    } else {
+        m_pauseInfo->clear();
+    }
+
+    m_pausePanel->show();
+    relayout();
+}
+
+void GameUi::showResult(bool success, int score, const QString &reason)
+{
+    m_hintTimer->stop();
+    m_hintBar->hide();
+    hideAllPanels();
+    setHudVisible(false);
+
+    m_resultTitle->setText(success ? QStringLiteral("配送成功") : QStringLiteral("配送失败"));
+    m_resultTitle->setStyleSheet(QStringLiteral("font-size: 34px; font-weight: 700; color: %1;")
+                                     .arg(success ? QStringLiteral("#a8e6b0")
+                                                  : QStringLiteral("#ff9e9e")));
+    m_resultReason->setText(reason);
+    m_resultScore->setText(success
+                               ? QStringLiteral("本次得分：%1").arg(score)
+                               : QStringLiteral("本次未得分"));
+
+    m_resultPanel->show();
+    relayout();
+}
+
+void GameUi::showHint(const QString &text)
+{
+    m_hintLabel->setText(text);
+    m_hintBar->show();
+    m_hintTimer->start(2000);
+}
+
+void GameUi::showError(const QString &text)
+{
+    m_menuMessage->setText(text);
+    m_menuMessage->show();
+}
+
+void GameUi::clearOverlays()
+{
+    m_hintTimer->stop();
+    m_hintBar->hide();
+    hideAllPanels();
+    setHudVisible(false);
+}
+
+bool GameUi::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_view->viewport() && event->type() == QEvent::Resize) {
+        relayout();
+    }
+    return QObject::eventFilter(watched, event);
+}
+
+void GameUi::rebuildLoadoutRows(const Level *level, const DeliveryTask *task)
+{
+    Q_UNUSED(level);
+
+    clearLayout(m_loadoutListLayout);
+    m_loadoutChecks.clear();
+    m_loadoutCheckIds.clear();
+
+    for (const auto &letter : task->letters()) {
+        auto *row = new QWidget;
+        auto *rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(8, 6, 8, 6);
+        rowLayout->setSpacing(10);
+
+        auto *icon = new QLabel;
+        icon->setFixedSize(32, 22);
+        icon->setAlignment(Qt::AlignCenter);
+        icon->setPixmap(m_resources->pixmap(letterResourcePath(letter->id()))
+                            .scaled(32, 22, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        rowLayout->addWidget(icon);
+
+        auto *name = new QLabel(letterDisplayName(letter->id()));
+        name->setStyleSheet(QStringLiteral("color: %1; font-weight: 600;").arg(letterColor(letter->id())));
+        rowLayout->addWidget(name);
+
+        rowLayout->addWidget(new QLabel(QStringLiteral("→ 邮箱 %1").arg(letter->targetAddress())));
+        rowLayout->addStretch(1);
+
+        if (letter->state() == LetterState::PendingPickup) {
+            auto *check = new QCheckBox(QStringLiteral("装载"));
+            check->setFocusPolicy(Qt::NoFocus);
+            connect(check, &QCheckBox::toggled, this, [this]() {
+                updateLoadoutButtons();
+            });
+            rowLayout->addWidget(check);
+            m_loadoutChecks.append(check);
+            m_loadoutCheckIds.append(letter->id());
+        } else {
+            auto *stateLabel = new QLabel(letterStateText(letter->state()));
+            stateLabel->setMinimumWidth(64);
+            stateLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+            rowLayout->addWidget(stateLabel);
+        }
+
+        m_loadoutListLayout->addWidget(row);
+    }
+
+    updateLoadoutButtons();
+}
+
+void GameUi::updateLoadoutButtons()
+{
+    int selected = 0;
+    for (const QCheckBox *check : m_loadoutChecks) {
+        if (check->isChecked()) {
+            ++selected;
+        }
+    }
+    m_loadoutSubmit->setEnabled(selected > 0);
+}
+
+void GameUi::clearLayout(QLayout *layout)
+{
+    while (QLayoutItem *item = layout->takeAt(0)) {
+        if (QWidget *widget = item->widget()) {
+            delete widget;
+        }
+        delete item;
+    }
+}
+
+void GameUi::hideAllPanels()
+{
+    if (m_menuPanel != nullptr) {
+        m_menuPanel->hide();
+    }
+    if (m_menuBackdrop != nullptr) {
+        m_menuBackdrop->hide();
+    }
+    if (m_loadoutPanel != nullptr) {
+        m_loadoutPanel->hide();
+    }
+    if (m_pausePanel != nullptr) {
+        m_pausePanel->hide();
+    }
+    if (m_resultPanel != nullptr) {
+        m_resultPanel->hide();
+    }
+}
+
+void GameUi::setHudVisible(bool visible)
+{
+    if (m_hudBar != nullptr) {
+        m_hudBar->setVisible(visible);
+    }
+    if (m_hintBar != nullptr) {
+        m_hintBar->setVisible(visible);
+    }
+}
+
+void GameUi::relayout()
+{
+    if (m_overlay == nullptr || m_view == nullptr) {
+        return;
+    }
+    m_overlay->setGeometry(m_view->viewport()->geometry());
+    if (m_menuBackdrop != nullptr) {
+        m_menuBackdrop->setGeometry(m_overlay->rect());
+        m_menuBackdrop->lower();
+    }
+    if (m_overlay->layout() != nullptr) {
+        m_overlay->layout()->activate();
+    }
+    m_overlay->raise();
+}
+
+void GameUi::clearWorld()
+{
+    if (m_scene != nullptr) {
+        for (QGraphicsItem *item : m_worldItems) {
+            if (item->scene() == m_scene) {
+                m_scene->removeItem(item);
+            }
+            delete item;
+        }
+    } else {
+        for (QGraphicsItem *item : m_worldItems) {
+            delete item;
+        }
+    }
+
+    m_worldItems.clear();
+    m_letterItems.clear();
+    m_mailboxItems.clear();
+    m_birdItem = nullptr;
+    m_level = nullptr;
+    m_task = nullptr;
+    m_bird = nullptr;
+}
+
+void GameUi::syncWorld(const Level *level, const DeliveryTask *task, const Bird *bird)
+{
+    if (level == nullptr || task == nullptr || bird == nullptr) {
+        clearWorld();
+        return;
+    }
+
+    if (m_level != level || m_task != task || m_bird != bird) {
+        clearWorld();
+        buildWorld(level, task, bird);
+    }
+    updateWorld(level, task, bird);
+}
+
+void GameUi::buildWorld(const Level *level, const DeliveryTask *task, const Bird *bird)
+{
+    if (m_scene == nullptr) {
+        return;
+    }
+
+    m_level = level;
+    m_task = task;
+    m_bird = bird;
+
+    const QRectF worldRect(0.0, 0.0, level->worldWidth(), level->worldHeight());
+    QString backgroundPath = QStringLiteral(":/assets/level/bg_level_%1.png").arg(level->levelId());
+    addWorldItem(createPixmapItem(m_resources->pixmap(backgroundPath), worldRect, -100.0));
+
+    addWorldItem(createPixmapItem(m_resources->pixmap(QStringLiteral(":/assets/level/post_office_zone.png")),
+                                  level->postOfficeArea(), -20.0));
+
+    const QString hardTilePath = QStringLiteral(":/assets/level/obstacle_hard_tile.png");
+    const QString safeTopPath = QStringLiteral(":/assets/level/obstacle_safe_top.png");
+    for (const auto &obstacle : level->obstacles()) {
+        const QRectF bounds = obstacle->bounds();
+        addWorldItem(createPixmapItem(m_resources->pixmap(hardTilePath), bounds, -15.0));
+        if (obstacle->topSafe()) {
+            const QRectF topRect(bounds.left(),
+                                 bounds.top(),
+                                 bounds.width(),
+                                 GameConstants::SafeTopHeight);
+            addWorldItem(createPixmapItem(m_resources->pixmap(safeTopPath), topRect, -14.0));
+        }
+    }
+
+    const QString recoveryPath = QStringLiteral(":/assets/level/recovery_point.png");
+    const auto recoveryPoints = level->recoveryPoints();
+    for (auto it = recoveryPoints.constBegin(); it != recoveryPoints.constEnd(); ++it) {
+        const QPointF point = it.value();
+        const QRectF rect(point.x() - GameConstants::RecoveryPointWidth / 2.0,
+                          point.y() - GameConstants::RecoveryPointHeight,
+                          GameConstants::RecoveryPointWidth,
+                          GameConstants::RecoveryPointHeight);
+        addWorldItem(createPixmapItem(m_resources->pixmap(recoveryPath), rect, -10.0));
+    }
+
+    for (const auto &mailbox : level->mailboxes()) {
+        const QString path = QStringLiteral(":/assets/mailbox/mailbox_%1_%2.png")
+                                 .arg(mailbox->address().toLower())
+                                 .arg(mailbox->isReceived() ? QStringLiteral("received")
+                                                            : QStringLiteral("empty"));
+        QGraphicsPixmapItem *item = createPixmapItem(m_resources->pixmap(path),
+                                                     mailbox->receiveArea(), -5.0);
+        addWorldItem(item);
+        m_mailboxItems.insert(mailbox->address(), item);
+    }
+
+    for (const auto &letter : task->letters()) {
+        QGraphicsPixmapItem *item = createCenteredPixmapItem(
+            m_resources->pixmap(letterResourcePath(letter->id())), QPointF(0.0, 0.0), 0.0);
+        addWorldItem(item);
+        item->hide();
+        m_letterItems.insert(letter->id(), item);
+    }
+
+    const QString birdPath = QStringLiteral(":/assets/bird/bird_idle.png");
+    m_birdItem = createCenteredPixmapItem(m_resources->pixmap(birdPath), bird->position(), 10.0);
+    addWorldItem(m_birdItem);
+}
+
+void GameUi::updateWorld(const Level *level, const DeliveryTask *task, const Bird *bird)
+{
+    Q_UNUSED(level);
+
+    for (const auto &letter : task->letters()) {
+        QGraphicsPixmapItem *item = m_letterItems.value(letter->id(), nullptr);
+        if (item == nullptr) {
+            continue;
+        }
+        const bool visible = letter->state() == LetterState::InFlight
+            || letter->state() == LetterState::Landed;
+        item->setVisible(visible);
+        if (visible) {
+            item->setPos(letter->position());
+            item->setOpacity(letter->state() == LetterState::Landed ? 0.85 : 1.0);
+        }
+    }
+
+    if (m_birdItem != nullptr) {
+        const QString path = QStringLiteral(":/assets/bird/bird_%1.png").arg(
+            [&bird]() -> QString {
+                if (bird->flapCooldown() > 0.04) {
+                    return QStringLiteral("flap_up");
+                }
+                if (qAbs(bird->velocity().x()) < 0.5 && qAbs(bird->velocity().y()) < 0.5) {
+                    return QStringLiteral("idle");
+                }
+                if (bird->velocity().y() > 50.0) {
+                    return QStringLiteral("flap_down");
+                }
+                return QStringLiteral("glide");
+            }());
+        m_birdItem->setPixmap(m_resources->pixmap(path));
+        m_birdItem->setPos(bird->position());
+        m_birdItem->setTransform(QTransform::fromScale(bird->direction(), 1.0));
+    }
+
+    if (m_level != nullptr) {
+        for (const auto &mailbox : m_level->mailboxes()) {
+            QGraphicsPixmapItem *item = m_mailboxItems.value(mailbox->address(), nullptr);
+            if (item == nullptr) {
+                continue;
+            }
+            const QString path = QStringLiteral(":/assets/mailbox/mailbox_%1_%2.png")
+                                     .arg(mailbox->address().toLower())
+                                     .arg(mailbox->isReceived() ? QStringLiteral("received")
+                                                                : QStringLiteral("empty"));
+            item->setPixmap(m_resources->pixmap(path));
+        }
+    }
+}
+
+void GameUi::addWorldItem(QGraphicsItem *item)
+{
+    if (item == nullptr) {
+        return;
+    }
+    if (m_scene == nullptr) {
+        delete item;
+        return;
+    }
+    m_scene->addItem(item);
+    m_worldItems.append(item);
+}
+
+QGraphicsPixmapItem *GameUi::createPixmapItem(const QPixmap &pixmap,
+                                               const QRectF &rect,
+                                               qreal zValue) const
+{
+    QPixmap scaled = pixmap;
+    if (scaled.size() != rect.size().toSize()) {
+        scaled = scaled.scaled(rect.size().toSize(),
+                               Qt::IgnoreAspectRatio,
+                               Qt::SmoothTransformation);
+    }
+    auto *item = new QGraphicsPixmapItem(scaled);
+    item->setPos(rect.topLeft());
+    item->setZValue(zValue);
+    return item;
+}
+
+QGraphicsPixmapItem *GameUi::createCenteredPixmapItem(const QPixmap &pixmap,
+                                                       const QPointF &position,
+                                                       qreal zValue) const
+{
+    auto *item = new QGraphicsPixmapItem(pixmap);
+    item->setOffset(-pixmap.width() / 2.0, -pixmap.height() / 2.0);
+    item->setPos(position);
+    item->setZValue(zValue);
+    return item;
+}

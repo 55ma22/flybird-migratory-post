@@ -1,0 +1,107 @@
+{
+  "id": 1,
+  "name": "晨曦海滨",
+  "note": "M1 临时坐标：等待 V1.1 三关坐标表替换；当前 windSources 为空，风场在 M2 接入。",
+  "world": {
+    "width": 3200,
+    "height": 1080
+  },
+  "postOffice": {
+    "x": 60,
+    "y": 840,
+    "width": 180,
+    "height": 200
+  },
+  "birdStart": {
+    "x": 140,
+    "y": 980
+  },
+  "mailboxes": [
+    {
+      "address": "A",
+      "x": 760,
+      "y": 620,
+      "width": 48,
+      "height": 36
+    },
+    {
+      "address": "B",
+      "x": 1480,
+      "y": 460,
+      "width": 48,
+      "height": 36
+    },
+    {
+      "address": "C",
+      "x": 2200,
+      "y": 760,
+      "width": 48,
+      "height": 36
+    }
+  ],
+  "obstacles": [
+    {
+      "id": "L1.platform.a",
+      "x": 744,
+      "y": 656,
+      "width": 64,
+      "height": 64,
+      "topSafe": true,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L1.platform.b",
+      "x": 1464,
+      "y": 496,
+      "width": 64,
+      "height": 64,
+      "topSafe": true,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L1.platform.c",
+      "x": 2184,
+      "y": 796,
+      "width": 64,
+      "height": 64,
+      "topSafe": true,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L1.stone.1",
+      "x": 1120,
+      "y": 880,
+      "width": 64,
+      "height": 64,
+      "topSafe": false,
+      "recoveryPointId": ""
+    },
+    {
+      "id": "L1.stone.2",
+      "x": 1800,
+      "y": 560,
+      "width": 64,
+      "height": 64,
+      "topSafe": false,
+      "recoveryPointId": "rp1"
+    },
+    {
+      "id": "L1.stone.3",
+      "x": 2600,
+      "y": 920,
+      "width": 64,
+      "height": 64,
+      "topSafe": false,
+      "recoveryPointId": ""
+    }
+  ],
+  "recoveryPoints": [
+    {
+      "id": "rp1",
+      "x": 1800,
+      "y": 1060
+    }
+  ],
+  "windSources": [],
+  "narrowPassages": []
+}
