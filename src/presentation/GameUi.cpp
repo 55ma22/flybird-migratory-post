@@ -26,6 +26,9 @@
 #include <QIcon>
 #include <QLabel>
 #include <QLayout>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPolygonF>
 #include <QPushButton>
 #include <QSizePolicy>
 #include <QTimer>
@@ -34,6 +37,59 @@
 #include <QVariant>
 #include <QWidget>
 #include <QtMath>
+
+class ArrowWidget : public QWidget
+{
+public:
+    explicit ArrowWidget(QWidget *parent)
+        : QWidget(parent)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        setFocusPolicy(Qt::NoFocus);
+        hide();
+    }
+
+    void setArrow(const QPointF &center, qreal angle, bool returnHome)
+    {
+        m_center = center;
+        m_angle = angle;
+        m_returnHome = returnHome;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.translate(m_center);
+        painter.rotate(m_angle * 180.0 / 3.14159265358979323846);
+
+        QPolygonF triangle;
+        triangle << QPointF(18.0, 0.0)
+                 << QPointF(-10.0, 11.0)
+                 << QPointF(-4.0, 0.0)
+                 << QPointF(-10.0, -11.0);
+        painter.setPen(QPen(QColor(QStringLiteral("#4a3520")), 2.0));
+        painter.setBrush(m_returnHome ? QColor(QStringLiteral("#ffe08a"))
+                                      : QColor(QStringLiteral("#ffb347")));
+        painter.drawPolygon(triangle);
+
+        if (m_returnHome) {
+            painter.setPen(QPen(QColor(QStringLiteral("#4a3520")), 2.0));
+            painter.setBrush(QColor(QStringLiteral("#fff4c9")));
+            painter.drawRect(QRectF(-11.0, -7.0, 14.0, 14.0));
+            painter.drawLine(QPointF(-11.0, -7.0), QPointF(-4.0, -14.0));
+            painter.drawLine(QPointF(-4.0, -14.0), QPointF(3.0, -7.0));
+        }
+    }
+
+private:
+    QPointF m_center;
+    qreal m_angle = 0.0;
+    bool m_returnHome = false;
+};
 
 namespace {
 
@@ -90,8 +146,8 @@ QString letterResourcePath(const QString &id)
 QString controlHintText()
 {
     return QStringLiteral(
-        "A/D 移动 · 空格 振翅 · 1/2/3 选信 · Q 投信 · E 释放风力\n"
-        "靠近落地信自动回收 · Esc 暂停");
+        "A/D 移动 · 空格 振翅 · Q 投信 · E 放风 · P/Esc 暂停 · R 重试\n"
+        "鼠标点击信件栏切换携带信 · 点击邮局内“取信”补装 · 靠近落地信自动拾回");
 }
 
 } // namespace
@@ -242,6 +298,44 @@ void GameUi::buildOverlay()
     });
     hudLayout->addWidget(m_hudSoundButton);
     rootLayout->addWidget(m_hudBar);
+
+    m_letterBar = new QFrame(m_overlay);
+    m_letterBar->setObjectName(QStringLiteral("letterBar"));
+    auto *letterLayout = new QHBoxLayout(m_letterBar);
+    letterLayout->setContentsMargins(16, 6, 16, 6);
+    letterLayout->setSpacing(10);
+    auto *lettersTitle = new QLabel(QStringLiteral("信件栏"));
+    lettersTitle->setObjectName(QStringLiteral("letterBarTitle"));
+    letterLayout->addWidget(lettersTitle);
+    for (int i = 0; i < 3; ++i) {
+        auto *chip = new QLabel;
+        chip->setObjectName(QStringLiteral("hudLetterChip"));
+        chip->setAlignment(Qt::AlignCenter);
+        chip->setMinimumWidth(112);
+        chip->installEventFilter(this);
+        letterLayout->addWidget(chip);
+        m_letterChips.append(chip);
+    }
+    letterLayout->addStretch(1);
+    m_pickupButton = new QPushButton(QStringLiteral("取信"));
+    m_pickupButton->setObjectName(QStringLiteral("pickupButton"));
+    m_pickupButton->setFocusPolicy(Qt::NoFocus);
+    m_pickupButton->setCursor(Qt::PointingHandCursor);
+    m_pickupButton->setAutoDefault(false);
+    m_pickupButton->hide();
+    connect(m_pickupButton, &QPushButton::clicked, this, [this]() {
+        if (m_audio != nullptr) {
+            m_audio->play(QStringLiteral("ui_click"));
+        }
+        emit pickupRequested();
+    });
+    letterLayout->addWidget(m_pickupButton);
+    m_letterBar->hide();
+    rootLayout->addWidget(m_letterBar);
+
+    m_arrow = new ArrowWidget(m_overlay);
+    m_arrow->setObjectName(QStringLiteral("directionArrow"));
+    m_arrow->lower();
 
     m_centerArea = new QWidget(m_overlay);
     m_centerArea->setObjectName(QStringLiteral("centerArea"));
@@ -419,19 +513,41 @@ void GameUi::buildPausePanel()
     m_pauseInfo->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_pauseInfo);
 
+    m_pauseTea = makeBodyLabel(QStringLiteral("☕ 茶歇时间"));
+    m_pauseTea->setObjectName(QStringLiteral("pauseTea"));
+    m_pauseTea->setAlignment(Qt::AlignCenter);
+    m_pauseTea->setStyleSheet(QStringLiteral("font-size: 18px; font-weight: 700; color: #ffd891;"));
+    m_pauseTea->hide();
+    layout->addWidget(m_pauseTea);
+
+    m_pauseCountLabel = makeBodyLabel(QString());
+    m_pauseCountLabel->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_pauseCountLabel);
+
+    auto *keys = makeBodyLabel(QStringLiteral(
+        "P / Esc 继续 · R 重试本关\n"
+        "A/D 移动 · 空格 振翅 · Q 投信 · E 放风\n"
+        "鼠标点击信件栏选信 · 邮局内“取信”补装"));
+    keys->setObjectName(QStringLiteral("pauseKeys"));
+    keys->setAlignment(Qt::AlignCenter);
+    layout->addWidget(keys);
+
     auto *resumeButton = makeButton(QStringLiteral("继续游戏"));
     m_pauseHelpButton = makeButton(QStringLiteral("查看玩法"));
     auto *retryButton = makeButton(QStringLiteral("重试本关"));
+    auto *mainMenuButton = makeButton(QStringLiteral("返回主菜单"));
     auto *quitButton = makeButton(QStringLiteral("退出游戏"));
     connect(resumeButton, &QPushButton::clicked, this, &GameUi::resumeRequested);
     connect(m_pauseHelpButton, &QPushButton::clicked, this, &GameUi::helpRequested);
     connect(retryButton, &QPushButton::clicked, this, &GameUi::retryRequested);
+    connect(mainMenuButton, &QPushButton::clicked, this, &GameUi::mainMenuRequested);
     connect(quitButton, &QPushButton::clicked, this, &GameUi::quitRequested);
 
     layout->addSpacing(6);
     layout->addWidget(resumeButton);
     layout->addWidget(m_pauseHelpButton);
     layout->addWidget(retryButton);
+    layout->addWidget(mainMenuButton);
     layout->addWidget(quitButton);
 }
 
@@ -453,22 +569,31 @@ void GameUi::buildResultPanel()
     m_resultReason->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_resultReason);
 
+    m_resultDetails = makeBodyLabel(QString());
+    m_resultDetails->setObjectName(QStringLiteral("resultDetails"));
+    m_resultDetails->setAlignment(Qt::AlignCenter);
+    layout->addWidget(m_resultDetails);
+
     m_resultScore = new QLabel;
     m_resultScore->setObjectName(QStringLiteral("resultScore"));
     m_resultScore->setAlignment(Qt::AlignCenter);
     layout->addWidget(m_resultScore);
 
+    m_resultNextButton = makeButton(QStringLiteral("下一关"));
     auto *retryButton = makeButton(QStringLiteral("重试本关"));
     auto *menuButton = makeButton(QStringLiteral("返回主菜单"));
     auto *quitButton = makeButton(QStringLiteral("退出游戏"));
+    connect(m_resultNextButton, &QPushButton::clicked, this, &GameUi::nextLevelRequested);
     connect(retryButton, &QPushButton::clicked, this, &GameUi::retryRequested);
     connect(menuButton, &QPushButton::clicked, this, &GameUi::mainMenuRequested);
     connect(quitButton, &QPushButton::clicked, this, &GameUi::quitRequested);
 
     layout->addSpacing(4);
+    layout->addWidget(m_resultNextButton);
     layout->addWidget(retryButton);
     layout->addWidget(menuButton);
     layout->addWidget(quitButton);
+    m_resultNextButton->hide();
 }
 
 void GameUi::buildHelpPanel()
@@ -486,17 +611,21 @@ void GameUi::buildHelpPanel()
 
     auto *helpText = makeBodyLabel(QStringLiteral(
         "【操作】\n"
-        "A/D 左右移动，空格振翅，1/2/3 选择携带中的信，Q 投信，E 释放风力，Esc 暂停。\n"
-        "【目标】\n"
-        "每关有三封信和对应邮箱。装载 1～3 封，送达后飞回邮局即成功；补装不会重置计时。\n"
+        "A/D 左右飞行，空格振翅（每按一次扇一次），Q 投出当前选中的信，E 放风，P/Esc 暂停。\n"
+        "结算页或暂停时按 R 重试；鼠标点击 HUD 信件栏可切换携带中的信；在邮局且有待取信时点击“取信”打开补装页。\n"
+        "【四句要点】\n"
+        "带得越多飞得越吃力：携带 0～3 封时重力、振翅和下落速度都会变化。\n"
+        "信件可受风托起：固定风场与 E 释放的临时风场都会向上托起小鸟和空中的信件。\n"
+        "投偏后可拾回：信件落地停稳 0.5 秒后，小鸟靠近 48 像素内会自动拾回；落在不可达位置的信件会移到回收台。\n"
+        "送完后返回邮局：三封全部送达且剩余时间大于 0 时飞回邮局即成功，并按 300 + 剩余整秒计分。\n"
         "【时间与碰撞】\n"
-        "限时 180 秒。撞到硬障碍或世界上下边界时，每次新接触扣 5 秒；时间耗尽先判负。\n"
-        "【回收】\n"
-        "信件落地 0.5 秒后，小鸟靠近 48 以内会自动回收；落在不可达表面的信件会移到回收点。\n"
-        "【风力】\n"
-        "靠近风源可储存一次风力。按 E 在身下释放 4 秒临时上升气流；风源 8 秒后恢复；已有临时风场时不能释放。\n"
-        "【计分】\n"
-        "成功得分 = 300 + 剩余整秒数。每关保存最高分，首次成功解锁下一关。"));
+        "限时 180 秒。撞到硬障碍每次新接触扣 5 秒，同一连续接触只扣一次；安全平台顶面和地面可站立不扣时；世界边界只限制位置。\n"
+        "【风与信件】\n"
+        "靠近风源自动储存 1 次风力（8 秒后刷新）；按 E 在身下 80 像素释放 4 秒临时风场，最多同时一个。\n"
+        "信件离开小鸟时的水平速度保持不变，受重力与风场影响；匹配邮箱接触即送达，错误邮箱不会收信也不扣时。\n"
+        "【计分与存档】\n"
+        "成功页显示送达数、有效用时、碰撞次数、剩余时间、得分、历史最高与新纪录；失败只显示送达数与用时。\n"
+        "首次成功解锁下一关，最高分与解锁状态自动保存。"));
     helpText->setObjectName(QStringLiteral("helpText"));
     layout->addWidget(helpText);
 
@@ -510,6 +639,11 @@ void GameUi::applyStyle()
     m_overlay->setStyleSheet(QStringLiteral(
         "QWidget#gameOverlay { background: transparent; }"
         "QFrame#hudBar, QFrame#hintBar { background-color: rgba(19, 31, 42, 196); border-radius: 12px; }"
+        "QFrame#letterBar { background-color: rgba(19, 31, 42, 150); border-radius: 10px; }"
+        "QLabel#letterBarTitle { font-size: 13px; color: #d6e3ec; font-weight: 600; }"
+        "QLabel#pauseTea { color: #ffd891; }"
+        "QLabel#resultDetails { font-size: 15px; color: #f0eadb; }"
+        "QPushButton#pickupButton { padding: 5px 14px; font-size: 14px; }"
         "QFrame#panel { background-color: rgba(20, 30, 42, 238); "
         "border: 1px solid rgba(255, 255, 255, 42); border-radius: 18px; }"
         "QLabel { color: #f6f2e7; }"
@@ -537,6 +671,7 @@ void GameUi::applyStyle()
 
 void GameUi::showMainMenu(int unlockedLevel, const std::array<int, 3> &bestScores)
 {
+    hideBubble();
     m_hintTimer->stop();
     m_hintBar->hide();
     m_menuMessage->clear();
@@ -551,6 +686,7 @@ void GameUi::showMainMenu(int unlockedLevel, const std::array<int, 3> &bestScore
 
 void GameUi::showHelp()
 {
+    hideBubble();
     m_hintTimer->stop();
     m_hintBar->hide();
     hideAllPanels();
@@ -558,6 +694,11 @@ void GameUi::showHelp()
     m_menuBackdrop->show();
     m_helpPanel->show();
     relayout();
+}
+
+void GameUi::setLevelNames(const QStringList &names)
+{
+    m_levelNames = names;
 }
 
 void GameUi::setSoundEnabled(bool enabled)
@@ -582,13 +723,16 @@ void GameUi::setSoundEnabled(bool enabled)
 
 void GameUi::updateLevelButtons(int unlockedLevel, const std::array<int, 3> &bestScores)
 {
-    const QStringList names = {
-        QStringLiteral("晨曦海滨"),
-        QStringLiteral("青山古镇峡谷"),
-        QStringLiteral("暮色灯塔悬崖"),
+    const QStringList fallback = {
+        QStringLiteral("林间初投"),
+        QStringLiteral("峡谷借风"),
+        QStringLiteral("山顶急件"),
     };
 
     for (int i = 0; i < m_levelButtons.size() && i < 3; ++i) {
+        const QString name = i < m_levelNames.size() && !m_levelNames.at(i).isEmpty()
+            ? m_levelNames.at(i)
+            : fallback.at(i);
         QPushButton *button = m_levelButtons.at(i);
         if (button == nullptr) {
             continue;
@@ -597,7 +741,7 @@ void GameUi::updateLevelButtons(int unlockedLevel, const std::array<int, 3> &bes
         const bool unlocked = level <= unlockedLevel;
         const int best = bestScores[static_cast<std::size_t>(i)];
 
-        QString text = QStringLiteral("第 %1 关 · %2").arg(level).arg(names.at(i));
+        QString text = QStringLiteral("第 %1 关 · %2").arg(level).arg(name);
         if (!unlocked) {
             text += QStringLiteral("（未解锁）");
         } else if (best > 0) {
@@ -614,12 +758,14 @@ void GameUi::updateLevelButtons(int unlockedLevel, const std::array<int, 3> &bes
 
 void GameUi::showLoadout(const Level *level, const DeliveryTask *task)
 {
+    hideBubble();
     m_hintTimer->stop();
     m_hintBar->hide();
     hideAllPanels();
     setHudVisible(false);
 
     m_loadoutStarted = task->started();
+    m_lastLoadoutSelection = -1;
     m_loadoutTitle->setText(QStringLiteral("装载信件 · %1").arg(level->name()));
 
     rebuildLoadoutRows(level, task);
@@ -684,8 +830,131 @@ void GameUi::showStatusBar(int score, qreal remainingTime, int carriedCount,
     }
 }
 
+void GameUi::setLetterBar(const QStringList &ids, const QList<LetterState> &states,
+                          const QString &selectedLetterId)
+{
+    if (m_letterBar == nullptr) {
+        return;
+    }
+    m_letterChipIds = ids;
+    m_hasLetterBarData = !ids.isEmpty();
+    for (int i = 0; i < m_letterChips.size(); ++i) {
+        QLabel *chip = m_letterChips.at(i);
+        if (chip == nullptr) {
+            continue;
+        }
+        if (i >= ids.size() || i >= states.size()) {
+            chip->setText(QString());
+            chip->hide();
+            continue;
+        }
+        const QString id = ids.at(i);
+        const LetterState state = states.at(i);
+        const bool selected = state == LetterState::Carried && id == selectedLetterId;
+        const bool selectable = state == LetterState::Carried;
+        chip->setText(QStringLiteral("%1 · %2%3")
+                          .arg(id, letterStateText(state),
+                               selected ? QStringLiteral("（当前）") : QString()));
+        chip->setProperty("letterId", id);
+        chip->setProperty("letterState", static_cast<int>(state));
+        chip->setProperty("selected", selected);
+        chip->setCursor(selectable ? Qt::PointingHandCursor : Qt::ArrowCursor);
+        chip->setToolTip(selectable
+                             ? QStringLiteral("点击切换为当前投递信件")
+                             : QStringLiteral("仅携带中的信件可通过鼠标切换"));
+        chip->setStyleSheet(QStringLiteral(
+                                "QLabel { color: %1; border: %2; border-radius: 8px; "
+                                "padding: 3px 10px; font-size: 13px; background-color: %3; }")
+                                .arg(letterColor(id),
+                                     selected ? QStringLiteral("2px solid #ffd873")
+                                              : QStringLiteral("1px solid rgba(255,255,255,70)"),
+                                     selected ? QStringLiteral("rgba(255,216,115,45)")
+                                              : QStringLiteral("rgba(255,255,255,18)")));
+        chip->show();
+    }
+    if (m_letterBar != nullptr) {
+        m_letterBar->setVisible(m_hasLetterBarData && m_hudBar != nullptr && m_hudBar->isVisible());
+    }
+}
+
+void GameUi::setPickupAvailable(bool available)
+{
+    m_pickupAvailable = available;
+    if (m_pickupButton != nullptr) {
+        m_pickupButton->setVisible(available && m_hudBar != nullptr && m_hudBar->isVisible());
+    }
+}
+
+void GameUi::setArrowTarget(const QPointF &worldTarget, bool visible, bool returnHome)
+{
+    m_arrowWorldTarget = worldTarget;
+    m_arrowTargetValid = visible;
+    m_arrowReturnHome = returnHome;
+    updateArrow();
+}
+
+void GameUi::updateArrow()
+{
+    if (m_arrow == nullptr || m_view == nullptr || m_overlay == nullptr || m_centerArea == nullptr) {
+        return;
+    }
+    m_arrow->setGeometry(m_centerArea->geometry());
+    if (!m_arrowTargetValid || !m_hudBar->isVisible()) {
+        m_arrow->hide();
+        return;
+    }
+
+    const QRectF areaRect(m_arrow->rect());
+    if (areaRect.isEmpty()) {
+        return;
+    }
+    const QPointF viewportTarget = m_view->mapFromScene(m_arrowWorldTarget);
+    const QPointF overlayTarget = QPointF(m_view->viewport()->mapTo(m_view, viewportTarget.toPoint()))
+        - QPointF(m_overlay->pos());
+    const QPointF arrowTopLeft(m_arrow->geometry().topLeft());
+    const QPointF localTarget = overlayTarget - arrowTopLeft;
+
+    const QRectF visibleRect = areaRect.adjusted(28.0, 18.0, -28.0, -18.0);
+    if (visibleRect.contains(localTarget)) {
+        m_arrow->hide();
+        return;
+    }
+
+    const QPointF center = areaRect.center();
+    QPointF direction = localTarget - center;
+    if (direction.manhattanLength() < 1.0) {
+        m_arrow->hide();
+        return;
+    }
+    const qreal angle = qAtan2(direction.y(), direction.x());
+
+    qreal tx = 1e9;
+    qreal ty = 1e9;
+    if (direction.x() > 0.0001) {
+        tx = (visibleRect.right() - center.x()) / direction.x();
+    } else if (direction.x() < -0.0001) {
+        tx = (visibleRect.left() - center.x()) / direction.x();
+    }
+    if (direction.y() > 0.0001) {
+        ty = (visibleRect.bottom() - center.y()) / direction.y();
+    } else if (direction.y() < -0.0001) {
+        ty = (visibleRect.top() - center.y()) / direction.y();
+    }
+    const qreal t = qMin(tx, ty);
+    if (t <= 0.0 || t > 1e8) {
+        m_arrow->hide();
+        return;
+    }
+    const QPointF arrowCenter = center + direction * t;
+    m_arrow->setArrow(arrowCenter, angle, m_arrowReturnHome);
+    m_arrow->show();
+    m_arrow->raise();
+    m_arrow->stackUnder(m_centerArea);
+}
+
 void GameUi::showPause()
 {
+    hideBubble();
     hideAllPanels();
     setHudVisible(true);
     m_hintTimer->stop();
@@ -699,13 +968,35 @@ void GameUi::showPause()
     } else {
         m_pauseInfo->clear();
     }
+    if (m_pauseTea != nullptr) {
+        m_pauseTea->hide();
+    }
+    if (m_pauseCountLabel != nullptr) {
+        m_pauseCountLabel->clear();
+    }
 
     m_pausePanel->show();
     relayout();
 }
 
-void GameUi::showResult(bool success, int score, const QString &reason)
+void GameUi::setPauseCount(int count)
 {
+    if (m_pauseCountLabel != nullptr) {
+        m_pauseCountLabel->setText(QStringLiteral("本关本次会话累计主动暂停：%1 次").arg(count));
+    }
+}
+
+void GameUi::setPauseTeaVisible(bool visible)
+{
+    if (m_pauseTea != nullptr) {
+        m_pauseTea->setVisible(visible);
+    }
+}
+
+void GameUi::showResult(bool success, int score, const QString &reason,
+                        const QString &details, bool hasNextLevel)
+{
+    hideBubble();
     m_hintTimer->stop();
     m_hintBar->hide();
     hideAllPanels();
@@ -716,9 +1007,13 @@ void GameUi::showResult(bool success, int score, const QString &reason)
                                      .arg(success ? QStringLiteral("#a8e6b0")
                                                   : QStringLiteral("#ff9e9e")));
     m_resultReason->setText(reason);
+    m_resultDetails->setText(details);
+    m_resultDetails->setVisible(!details.isEmpty());
     m_resultScore->setText(success
                                ? QStringLiteral("本次得分：%1").arg(score)
-                               : QStringLiteral("本次未得分"));
+                               : QString());
+    m_resultScore->setVisible(success);
+    m_resultNextButton->setVisible(success && hasNextLevel);
 
     m_resultPanel->show();
     relayout();
@@ -750,6 +1045,17 @@ bool GameUi::isHintVisible() const
     return m_hintBar != nullptr && m_hintBar->isVisible();
 }
 
+void GameUi::hideBubble()
+{
+    if (m_bubbleTimer != nullptr) {
+        m_bubbleTimer->stop();
+    }
+    if (m_bubble != nullptr) {
+        m_bubble->hide();
+        m_bubble->setProperty("eggCode", QString());
+    }
+}
+
 void GameUi::showError(const QString &text)
 {
     m_menuMessage->setText(text);
@@ -758,8 +1064,19 @@ void GameUi::showError(const QString &text)
 
 void GameUi::clearOverlays()
 {
+    hideBubble();
     m_hintTimer->stop();
     m_hintBar->hide();
+    if (m_arrow != nullptr) {
+        m_arrowTargetValid = false;
+        m_arrow->hide();
+    }
+    if (m_letterBar != nullptr) {
+        m_letterBar->hide();
+    }
+    if (m_pickupButton != nullptr) {
+        m_pickupButton->hide();
+    }
     hideAllPanels();
     setHudVisible(false);
 }
@@ -768,14 +1085,28 @@ bool GameUi::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_view->viewport() && event->type() == QEvent::Resize) {
         relayout();
+    } else if (event->type() == QEvent::MouseButtonRelease) {
+        const int index = m_letterChips.indexOf(qobject_cast<QLabel *>(watched));
+        if (index >= 0) {
+            auto *mouseEvent = static_cast<QMouseEvent *>(event);
+            if (mouseEvent->button() == Qt::LeftButton) {
+                auto *chip = m_letterChips.at(index);
+                if (chip->property("letterState").toInt() == static_cast<int>(LetterState::Carried)
+                    && index < m_letterChipIds.size()) {
+                    if (m_audio != nullptr) {
+                        m_audio->play(QStringLiteral("ui_click"));
+                    }
+                    emit letterSelected(m_letterChipIds.at(index));
+                }
+            }
+            return true;
+        }
     }
     return QObject::eventFilter(watched, event);
 }
 
 void GameUi::rebuildLoadoutRows(const Level *level, const DeliveryTask *task)
 {
-    Q_UNUSED(level);
-
     clearLayout(m_loadoutListLayout);
     m_loadoutChecks.clear();
     m_loadoutCheckIds.clear();
@@ -797,8 +1128,20 @@ void GameUi::rebuildLoadoutRows(const Level *level, const DeliveryTask *task)
         name->setStyleSheet(QStringLiteral("color: %1; font-weight: 600;").arg(letterColor(letter->id())));
         rowLayout->addWidget(name);
 
-        rowLayout->addWidget(new QLabel(QStringLiteral("→ 邮箱 %1").arg(letter->targetAddress())));
-        rowLayout->addStretch(1);
+        QString destinationHint;
+        if (level != nullptr) {
+            const Mailbox *mailbox = level->mailbox(letter->targetAddress());
+            if (mailbox != nullptr) {
+                destinationHint = mailbox->hint();
+            }
+        }
+        if (destinationHint.isEmpty()) {
+            destinationHint = QStringLiteral("邮箱 %1").arg(letter->targetAddress());
+        }
+        auto *hintLabel = new QLabel(QStringLiteral("→ %1").arg(destinationHint));
+        hintLabel->setWordWrap(true);
+        rowLayout->addWidget(hintLabel, 1);
+        rowLayout->addStretch(0);
 
         if (letter->state() == LetterState::PendingPickup) {
             auto *check = new QCheckBox(QStringLiteral("装载"));
@@ -834,6 +1177,10 @@ void GameUi::updateLoadoutButtons()
         }
     }
     m_loadoutSubmit->setEnabled(selected > 0);
+    if (selected != m_lastLoadoutSelection) {
+        m_lastLoadoutSelection = selected;
+        emit loadoutSelectionChanged(selected);
+    }
 }
 
 void GameUi::clearLayout(QLayout *layout)
@@ -876,6 +1223,15 @@ void GameUi::setHudVisible(bool visible)
     if (m_hintBar != nullptr) {
         m_hintBar->setVisible(visible);
     }
+    if (m_letterBar != nullptr) {
+        m_letterBar->setVisible(visible && m_hasLetterBarData);
+    }
+    if (m_pickupButton != nullptr) {
+        m_pickupButton->setVisible(visible && m_pickupAvailable);
+    }
+    if (!visible && m_arrow != nullptr) {
+        m_arrow->hide();
+    }
 }
 
 void GameUi::relayout()
@@ -891,9 +1247,17 @@ void GameUi::relayout()
     if (m_overlay->layout() != nullptr) {
         m_overlay->layout()->activate();
     }
+    if (m_arrow != nullptr && m_centerArea != nullptr) {
+        m_arrow->setGeometry(m_centerArea->geometry());
+        updateArrow();
+    }
     if (m_bubble != nullptr) {
         const int width = qMin(420, qMax(280, m_overlay->width() - 48));
-        m_bubble->setGeometry((m_overlay->width() - width) / 2, 64, width, 86);
+        int bubbleY = 64;
+        if (m_letterBar != nullptr && m_letterBar->isVisible()) {
+            bubbleY = qMax(bubbleY, m_letterBar->geometry().bottom() + 8);
+        }
+        m_bubble->setGeometry((m_overlay->width() - width) / 2, bubbleY, width, 86);
         if (m_bubble->isVisible()) {
             m_bubble->raise();
         }
@@ -927,6 +1291,10 @@ void GameUi::clearWorld()
     m_level = nullptr;
     m_task = nullptr;
     m_bird = nullptr;
+    if (m_arrow != nullptr) {
+        m_arrowTargetValid = false;
+        m_arrow->hide();
+    }
 }
 
 void GameUi::syncWorld(const Level *level, const DeliveryTask *task, const Bird *bird,

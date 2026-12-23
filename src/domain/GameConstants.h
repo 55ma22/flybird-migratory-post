@@ -31,6 +31,7 @@ inline constexpr qreal LetterDisplayHeight = 14.0;
 inline constexpr qreal LetterCollisionWidth = 20.0;
 inline constexpr qreal LetterCollisionHeight = 14.0;
 inline constexpr qreal LetterGravity = 600.0;
+inline constexpr qreal LetterMaxFallSpeed = 360.0;
 inline constexpr qreal LetterLaunchBoost = 120.0;
 inline constexpr qreal LetterLaunchVelocityY = -60.0;
 

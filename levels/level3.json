@@ -1,11 +1,13 @@
 {
   "id": 3,
-  "name": "暮色灯塔悬崖",
-  "note": "M2 临时坐标：等待 V1.1 三关坐标表替换。",
+  "name": "山顶急件",
+  "subtitle": "暮色灯塔悬崖",
+  "description": "三封信分布在三个高度。先送哪一封、什么时候返航补装，都会改变最后能不能赶上落日。",
   "world": {
     "width": 3200,
     "height": 1080
   },
+  "groundY": 1040,
   "postOffice": {
     "x": 60,
     "y": 840,
@@ -19,100 +21,167 @@
   "mailboxes": [
     {
       "address": "A",
-      "x": 900,
-      "y": 560,
+      "hint": "山脚 · 邮局旁的下层信箱",
+      "x": 950,
+      "y": 1004,
       "width": 48,
       "height": 36
     },
     {
       "address": "B",
-      "x": 1640,
-      "y": 400,
+      "hint": "半山高台 · 灯塔哨所",
+      "x": 1460,
+      "y": 304,
       "width": 48,
       "height": 36
     },
     {
       "address": "C",
-      "x": 2440,
-      "y": 600,
+      "hint": "悬崖中段 · 观景平台",
+      "x": 2750,
+      "y": 664,
       "width": 48,
       "height": 36
     }
   ],
   "obstacles": [
     {
-      "id": "L3.platform.a",
-      "x": 884,
-      "y": 596,
-      "width": 64,
-      "height": 64,
-      "topSafe": true,
-      "recoveryPointId": ""
-    },
-    {
-      "id": "L3.platform.b",
-      "x": 1624,
-      "y": 436,
-      "width": 64,
-      "height": 64,
-      "topSafe": true,
-      "recoveryPointId": ""
-    },
-    {
-      "id": "L3.platform.c",
-      "x": 2424,
-      "y": 636,
-      "width": 64,
-      "height": 64,
-      "topSafe": true,
-      "recoveryPointId": ""
-    },
-    {
-      "id": "L3.stone.1",
-      "x": 1280,
-      "y": 880,
-      "width": 64,
-      "height": 64,
+      "id": "L3.o1",
+      "x": 400,
+      "y": 0,
+      "width": 100,
+      "height": 240,
       "topSafe": false,
-      "recoveryPointId": ""
+      "recoveryPointId": "r1"
     },
     {
-      "id": "L3.stone.2",
-      "x": 1820,
-      "y": 520,
-      "width": 64,
-      "height": 64,
-      "topSafe": false,
-      "recoveryPointId": "rp3"
-    },
-    {
-      "id": "L3.stone.3",
-      "x": 2700,
+      "id": "L3.o2",
+      "x": 620,
       "y": 900,
-      "width": 64,
-      "height": 64,
+      "width": 140,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L3.o3",
+      "x": 1150,
+      "y": 0,
+      "width": 120,
+      "height": 300,
       "topSafe": false,
-      "recoveryPointId": ""
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L3.o4",
+      "x": 1220,
+      "y": 880,
+      "width": 120,
+      "height": 160,
+      "topSafe": false,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L3.o5",
+      "x": 1380,
+      "y": 340,
+      "width": 180,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L3.o6",
+      "x": 1760,
+      "y": 380,
+      "width": 200,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L3.o7",
+      "x": 1800,
+      "y": 0,
+      "width": 120,
+      "height": 280,
+      "topSafe": false,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L3.o8",
+      "x": 1600,
+      "y": 820,
+      "width": 120,
+      "height": 220,
+      "topSafe": false,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L3.o9",
+      "x": 2050,
+      "y": 860,
+      "width": 120,
+      "height": 180,
+      "topSafe": false,
+      "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o10",
+      "x": 2300,
+      "y": 300,
+      "width": 160,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o11",
+      "x": 2400,
+      "y": 0,
+      "width": 100,
+      "height": 300,
+      "topSafe": false,
+      "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o12",
+      "x": 2500,
+      "y": 880,
+      "width": 140,
+      "height": 160,
+      "topSafe": false,
+      "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o13",
+      "x": 2660,
+      "y": 700,
+      "width": 180,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r3"
     }
   ],
-  "recoveryPoints": [
+  "narrowPassages": [
     {
-      "id": "rp3",
-      "x": 1820,
-      "y": 1060
+      "x": 1760,
+      "y": 280,
+      "width": 200,
+      "height": 100
     }
   ],
   "windSources": [
     {
       "id": "L3.wind.1",
       "marker": {
-        "x": 1080,
+        "x": 800,
         "y": 760
       },
       "radius": 36,
       "refreshSeconds": 8,
       "field": {
-        "x": 1000,
+        "x": 720,
         "y": 640,
         "width": 160,
         "height": 240
@@ -121,18 +190,34 @@
     {
       "id": "L3.wind.2",
       "marker": {
-        "x": 2140,
-        "y": 600
+        "x": 1500,
+        "y": 430
       },
       "radius": 36,
       "refreshSeconds": 8,
       "field": {
-        "x": 2060,
-        "y": 480,
+        "x": 1420,
+        "y": 310,
         "width": 160,
         "height": 240
       }
     }
   ],
-  "narrowPassages": []
+  "recoveryPoints": [
+    {
+      "id": "r1",
+      "x": 330,
+      "y": 1040
+    },
+    {
+      "id": "r2",
+      "x": 1550,
+      "y": 1040
+    },
+    {
+      "id": "r3",
+      "x": 2700,
+      "y": 1040
+    }
+  ]
 }

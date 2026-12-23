@@ -6,8 +6,9 @@
 #include <QLineF>
 #include <QtGlobal>
 
-Mailbox::Mailbox(const QString &address, const QRectF &receiveArea)
+Mailbox::Mailbox(const QString &address, const QRectF &receiveArea, const QString &hint)
     : m_address(address)
+    , m_hint(hint)
     , m_receiveArea(receiveArea)
 {
 }
@@ -46,6 +47,11 @@ void Mailbox::reset()
 QString Mailbox::address() const
 {
     return m_address;
+}
+
+QString Mailbox::hint() const
+{
+    return m_hint;
 }
 
 QRectF Mailbox::receiveArea() const

@@ -282,11 +282,18 @@ void GameUiTest::easterEggBubbleAppearsAndExpires()
     levelButton->click();
     QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 1000);
 
+    // Official EG-05: the loadout selection goes from >= 1 back to zero.
+    const QList<QCheckBox *> checks = findVisibleLoadChecks(game);
+    QCOMPARE(checks.size(), 3);
+    checks.at(0)->setChecked(true);
+    QTest::qWait(100);
+    checks.at(0)->setChecked(false);
+
     QLabel *bubble = game.findChild<QLabel *>(QStringLiteral("easterBubble"));
     QVERIFY(bubble != nullptr);
-    QTRY_VERIFY_WITH_TIMEOUT(bubble->isVisible(), 1000);
-    QCOMPARE(bubble->property("eggCode").toString(), QStringLiteral("EG-01"));
-    QVERIFY(!bubble->text().isEmpty());
+    QTRY_VERIFY_WITH_TIMEOUT(bubble->isVisible(), 1500);
+    QCOMPARE(bubble->property("eggCode").toString(), QStringLiteral("EG-05"));
+    QCOMPARE(bubble->text(), QStringLiteral("信一封不带，你是准备出去兜风？"));
     saveScreenshot(game, QStringLiteral("10-easter-bubble.png"));
 
     QTRY_VERIFY_WITH_TIMEOUT(!bubble->isVisible(), 3000);

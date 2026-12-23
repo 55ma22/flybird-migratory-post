@@ -94,3 +94,15 @@
 11. **仓库与 M4 状态（已更新）**
     - GitHub 私有仓库已建立，默认分支 `main`；M0～M4 实现与测试见当前仓库。
     - 尚未：邀请 collaborator、设置分支保护、创建 Milestones/Issues、安装 Qt Creator、创建 GitHub Release。
+
+## SRS V1.1 整合（2026-12-23，已实现）
+
+- 以 `origin/main` 的 M4 提交 `09e3add` 为基线，在 `feat/srs-v11` 分支整合正式 SRS V1.1、正式关卡配置、18 个官方彩蛋、P/R/鼠标选信/取信按钮/结算详情与宽松存档字段回退；未合并旧 PR #1。详见 [srs-v11-integration.md](srs-v11-integration.md)。
+- 已解决：SRS V1.1 与三关坐标入库（`docs/baseline/SRS-v1.1.docx`、`levels/level1.json`～`level3.json`）；18 条临时彩蛋替换为官方台词与触发条件；主菜单使用正式关卡名；取信改为 HUD 按钮触发补装并可取消；结算页显示完整成功/失败信息；存档字段异常回退默认、按最高分校正解锁。
+- 仍需关注/确认：
+  - SRS 写默认窗口 960×720、逻辑视口 960×540 等比留边；当前保留 1280×720 视图与按视口高度适配的镜头，未改逻辑视口。若验收严格要求 960×540，需要调整相机与 UI 布局。
+  - 彩蛋气泡固定在 HUD/信件栏下方，与资源文档“底部居中”不同；EG-06/EG-08/EG-17 的可选视觉装饰未做。
+  - 保留 1/2/3 辅助选信键。
+  - 未做 2 小时稳定性、100 次暂停/50 次重试压力测试与真实音频硬件故障注入；未创建 GitHub Release。
+  - 仓库为公开课程项目，无需保密；旧 PR #1 保持打开，由有权限的仓库 owner 决定后续处理。
+- 当前验证：Debug/Release CTest 均 14/14；真实 Windows `tst_game_ui` 8/8；发布包 `dist/FlyBird-SRS-v1.1-win64.zip`（45,679,229 字节，SHA-256 `6b1d8324c5d7aba03e78e14e7f74719a667f65eb23c8437ab41ed686dfda13aa`）。

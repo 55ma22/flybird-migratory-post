@@ -181,9 +181,9 @@ void GameFlowTest::deliverAllLettersAndReturnToPostOffice()
     // next fixed update. The post office covers the world, so the final
     // delivery also satisfies the return-to-post-office condition.
     QTest::keyClick(&game, Qt::Key_Q);
-    QTest::qWait(100);
+    QTest::qWait(300);
     QTest::keyClick(&game, Qt::Key_Q);
-    QTest::qWait(100);
+    QTest::qWait(300);
     QTest::keyClick(&game, Qt::Key_Q);
     QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Success, 2000);
 
@@ -236,12 +236,14 @@ void GameFlowTest::enteringPostOfficeWithPendingLettersOpensLoadout()
     goButton->click();
     QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Running, 1000);
 
-    for (int i = 0; i < 10 && game.state() == GameState::Running; ++i) {
-        QTest::keyClick(&game, Qt::Key_Space);
-        QTest::qWait(190);
-    }
-
-    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 3000);
+    // The bird starts inside the post office. With pending letters still on
+    // the counter the HUD shows an explicit "取信" button; clicking it opens
+    // the replenishment loadout page.
+    QPushButton *pickupButton = game.findChild<QPushButton *>(QStringLiteral("pickupButton"));
+    QVERIFY(pickupButton != nullptr);
+    QTRY_VERIFY_WITH_TIMEOUT(pickupButton->isVisible(), 1500);
+    pickupButton->click();
+    QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 1500);
     QVERIFY(findVisibleButton(game, QStringLiteral("补装并出发")) != nullptr);
     QVERIFY(findVisibleButton(game, QStringLiteral("继续飞行")) != nullptr);
 
@@ -257,9 +259,9 @@ void GameFlowTest::enteringPostOfficeWithPendingLettersOpensLoadout()
     QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Running, 1000);
 
     QTest::keyClick(&game, Qt::Key_Q);
-    QTest::qWait(100);
+    QTest::qWait(300);
     QTest::keyClick(&game, Qt::Key_Q);
-    QTest::qWait(100);
+    QTest::qWait(300);
     QTest::keyClick(&game, Qt::Key_Q);
     QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Success, 2000);
     QVERIFY(hasVisibleLabel(game, QStringLiteral("配送成功")));
