@@ -115,12 +115,17 @@ private:
                      const WindField *tempWindField);
     void addWorldItem(QGraphicsItem *item);
     QPixmap birdPixmap(const QString &pose) const;
+    QPixmap letterPixmap(const QString &id) const;
+    QPixmap mailboxPixmap(const QString &address, bool received) const;
     QGraphicsPixmapItem *createPixmapItem(const QPixmap &pixmap,
                                           const QRectF &rect,
                                           qreal zValue) const;
     QGraphicsPixmapItem *createCenteredPixmapItem(const QPixmap &pixmap,
                                                   const QPointF &position,
                                                   qreal zValue) const;
+    QGraphicsPixmapItem *createProportionalPixmapItem(const QPixmap &pixmap,
+                                                      const QRectF &rect,
+                                                      qreal zValue) const;
     QLabel *makeTitle(const QString &text);
     QLabel *makeBodyLabel(const QString &text);
     QPushButton *makeButton(const QString &text);

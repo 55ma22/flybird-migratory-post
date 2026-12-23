@@ -78,7 +78,7 @@ void EasterEggTest::requestCooldownBlocksAndExpires()
     eggs.startRound(1, true);
     QVERIFY(eggs.uiCooldown() > 0.0);
 
-    QTRY_VERIFY_WITH_TIMEOUT(eggs.uiCooldown() == 0.0, 9000);
+    QTRY_VERIFY_WITH_TIMEOUT(eggs.uiCooldown() == 0.0, 5000);
     QVERIFY(eggs.request(3));
     QVERIFY(eggs.isShown(3));
 }

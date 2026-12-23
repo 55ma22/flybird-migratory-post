@@ -13,12 +13,14 @@
 #include "domain/WindField.h"
 #include "domain/WindSource.h"
 
+#include <QBrush>
 #include <QCheckBox>
 #include <QColor>
 #include <QEvent>
 #include <QFont>
 #include <QFrame>
 #include <QGraphicsItem>
+#include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QGraphicsView>
 #include <QGridLayout>
@@ -629,25 +631,19 @@ void GameUi::buildHelpPanel()
     auto *helpText = makeBodyLabel(QString());
     helpText->setTextFormat(Qt::RichText);
     helpText->setText(QStringLiteral(
-        "<div style='font-size:14px;'>"
-        "<p style='font-size:17px; margin-bottom:6px;'><b>一句话：把 A、B、C 三封信投进同名邮箱，再飞回邮局。</b></p>"
-        "<p style='margin-top:2px; margin-bottom:2px;'><b style='color:#ffd873;'>一局怎么玩</b></p>"
-        "<table cellspacing='4' cellpadding='2'>"
-        "<tr><td style='color:#ffd873;'><b>① 装信</b></td>"
-        "<td>在邮局勾选 1～3 封，点“出发”。带得越多，飞得越吃力。</td></tr>"
-        "<tr><td style='color:#ffd873;'><b>② 飞行</b></td>"
-        "<td>A/D 左右移动，连续点按空格振翅。风场会托高小鸟；靠近风团自动储风，按 E 在身下放风。</td></tr>"
-        "<tr><td style='color:#ffd873;'><b>③ 投信</b></td>"
-        "<td>点信件栏选一封携带中的信（黄框），飞到同名邮箱旁按 Q；屏幕边缘箭头指向该信的邮箱。</td></tr>"
-        "<tr><td style='color:#ffd873;'><b>④ 拾回</b></td>"
-        "<td>投偏的信落地停稳 0.5 秒后，靠近自动拾回；去不了的地方会移到回收台。</td></tr>"
-        "<tr><td style='color:#ffd873;'><b>⑤ 返航</b></td>"
-        "<td>三封都显示“送达”后，跟着返航箭头飞回邮局。限时 180 秒，撞到硬障碍扣 5 秒。</td></tr>"
+        "<div style='font-size:15px;'>"
+        "<p style='font-size:18px; margin-top:0; margin-bottom:8px;'><b>把 A、B、C 三封信投进同名邮箱，再飞回邮局。</b></p>"
+        "<table cellspacing='2' cellpadding='2'>"
+        "<tr><td style='color:#ffd873;'><b>A / D</b></td><td>左右飞</td></tr>"
+        "<tr><td style='color:#ffd873;'><b>空格</b></td><td>振翅（按一次扇一次）</td></tr>"
+        "<tr><td style='color:#ffd873;'><b>Q</b></td><td>把当前选中的信投出去</td></tr>"
+        "<tr><td style='color:#ffd873;'><b>E</b></td><td>放下储存的风</td></tr>"
+        "<tr><td style='color:#ffd873;'><b>鼠标</b></td><td>点顶部信件栏选信；在邮局点“取信”补装</td></tr>"
+        "<tr><td style='color:#ffd873;'><b>P / Esc</b></td><td>暂停 / 继续</td></tr>"
+        "<tr><td style='color:#ffd873;'><b>R</b></td><td>暂停或结算时重试</td></tr>"
         "</table>"
-        "<p style='margin-top:6px;'><b style='color:#ffd873;'>按键</b>　"
-        "A/D 左右　空格 振翅　Q 投信　E 放风　P/Esc 暂停　R 重试<br/>"
-        "鼠标：点信件栏切换携带信；在邮局点“取信”补装。</p>"
-        "<p style='color:#ffd873;'>小提示：信可以借风飞得更远；没投中可以捡回来；三封送完记得回邮局。</p>"
+        "<p style='margin-top:8px;'>信落稳 0.5 秒后，靠近自动拾回；三封送达后飞回邮局。</p>"
+        "<p style='margin-top:6px; color:#ffd873;'>小彩蛋：空手按 Q、没风按 E、同时按 A+D、站在平台上发呆、反复暂停……都可能有人冒泡。</p>"
         "</div>"));
     helpText->setObjectName(QStringLiteral("helpText"));
     layout->addWidget(helpText);
@@ -810,15 +806,14 @@ void GameUi::showLoadout(const Level *level, const DeliveryTask *task)
                               .arg(task->deliveredCount());
     if (m_loadoutGuide != nullptr) {
         m_loadoutGuide->setText(m_loadoutStarted
-            ? QStringLiteral("补装模式：勾选待取信后点“补装并出发”，或点“继续飞行”返回；剩余时间不会重置。")
-            : QStringLiteral("三步完成本局：\n"
-                             "① 勾选 1～3 封信，点“出发”。\n"
-                             "② 点顶部信件栏选信（黄框），跟着屏幕边缘箭头飞到同名邮箱旁按 Q 投信。\n"
-                             "③ 三封都显示“送达”后飞回邮局。"));
+            ? QStringLiteral("勾选待取信 → 点“补装并出发”；或点“继续飞行”返回\n补装不重置剩余时间")
+            : QStringLiteral("勾选 1～3 封信 → 点“出发”\n"
+                             "鼠标点信件栏选信，飞到同名邮箱旁按 Q 投信\n"
+                             "三封送达后飞回邮局"));
     }
     m_loadoutInfo->setText(m_loadoutStarted
         ? stats + QStringLiteral("\n补装不会重置剩余时间。")
-        : stats + QStringLiteral("\n小提示：带得越多飞得越吃力；投偏的信靠近会自动拾回。"));
+        : stats + QStringLiteral("\n带得越多飞得越吃力；落地的信靠近会自动拾回。"));
 
     m_loadoutSubmit->setText(m_loadoutStarted
                                  ? QStringLiteral("补装并出发")
@@ -1449,15 +1444,34 @@ void GameUi::buildWorld(const Level *level, const DeliveryTask *task, const Bird
 
     const QString hardTilePath = QStringLiteral(":/assets/level/obstacle_hard_tile.png");
     const QString safeTopPath = QStringLiteral(":/assets/level/obstacle_safe_top.png");
+    const QPixmap hardTile = m_resources->pixmap(hardTilePath);
+    const QPixmap safeTop = m_resources->pixmap(safeTopPath);
     for (const auto &obstacle : level->obstacles()) {
         const QRectF bounds = obstacle->bounds();
-        addWorldItem(createPixmapItem(m_resources->pixmap(hardTilePath), bounds, -15.0));
+        // 障碍贴图保持原始宽高比等比放大并居中裁切，不再横向/纵向拉伸。
+        // 超大的石墙按同一比例平铺，避免把贴图放大到几十倍后糊成一片。
+        const qreal coverScale = hardTile.isNull()
+            ? 0.0
+            : qMax(bounds.width() / hardTile.width(), bounds.height() / hardTile.height());
+        if (coverScale > 2.0) {
+            QGraphicsRectItem *tiled = new QGraphicsRectItem(QRectF(0.0, 0.0, bounds.width(), bounds.height()));
+            const QPixmap tile = hardTile.scaled(hardTile.size() * 0.8,
+                                                 Qt::KeepAspectRatio,
+                                                 Qt::SmoothTransformation);
+            tiled->setPos(bounds.topLeft());
+            tiled->setPen(Qt::NoPen);
+            tiled->setBrush(QBrush(tile));
+            tiled->setZValue(-15.0);
+            addWorldItem(tiled);
+        } else {
+            addWorldItem(createProportionalPixmapItem(hardTile, bounds, -15.0));
+        }
         if (obstacle->topSafe()) {
             const QRectF topRect(bounds.left(),
                                  bounds.top(),
                                  bounds.width(),
                                  GameConstants::SafeTopHeight);
-            addWorldItem(createPixmapItem(m_resources->pixmap(safeTopPath), topRect, -14.0));
+            addWorldItem(createProportionalPixmapItem(safeTop, topRect, -14.0));
         }
     }
 
@@ -1473,12 +1487,12 @@ void GameUi::buildWorld(const Level *level, const DeliveryTask *task, const Bird
     }
 
     for (const auto &mailbox : level->mailboxes()) {
-        const QString path = QStringLiteral(":/assets/mailbox/mailbox_%1_%2.png")
-                                 .arg(mailbox->address().toLower())
-                                 .arg(mailbox->isReceived() ? QStringLiteral("received")
-                                                            : QStringLiteral("empty"));
-        QGraphicsPixmapItem *item = createPixmapItem(m_resources->pixmap(path),
-                                                     mailbox->receiveArea(), -5.0);
+        const QPixmap pixmap = mailboxPixmap(mailbox->address(), mailbox->isReceived());
+        auto *item = new QGraphicsPixmapItem(pixmap);
+        // 底边对齐收件区底边，保持等比例显示；判定数据仍是 48×36 收件区。
+        item->setOffset(-pixmap.width() / 2.0, -pixmap.height());
+        item->setPos(mailbox->receiveArea().center().x(), mailbox->receiveArea().bottom());
+        item->setZValue(-5.0);
         addWorldItem(item);
         m_mailboxItems.insert(mailbox->address(), item);
     }
@@ -1493,7 +1507,7 @@ void GameUi::buildWorld(const Level *level, const DeliveryTask *task, const Bird
 
     for (const auto &letter : task->letters()) {
         QGraphicsPixmapItem *item = createCenteredPixmapItem(
-            m_resources->pixmap(letterResourcePath(letter->id())), QPointF(0.0, 0.0), 0.0);
+            letterPixmap(letter->id()), QPointF(0.0, 0.0), 0.0);
         addWorldItem(item);
         item->hide();
         m_letterItems.insert(letter->id(), item);
@@ -1588,11 +1602,9 @@ void GameUi::updateWorld(const Level *level, const DeliveryTask *task, const Bir
             if (item == nullptr) {
                 continue;
             }
-            const QString path = QStringLiteral(":/assets/mailbox/mailbox_%1_%2.png")
-                                     .arg(mailbox->address().toLower())
-                                     .arg(mailbox->isReceived() ? QStringLiteral("received")
-                                                                : QStringLiteral("empty"));
-            item->setPixmap(m_resources->pixmap(path));
+            const QPixmap pixmap = mailboxPixmap(mailbox->address(), mailbox->isReceived());
+            item->setPixmap(pixmap);
+            item->setOffset(-pixmap.width() / 2.0, -pixmap.height());
         }
     }
 }
@@ -1637,6 +1649,56 @@ QPixmap GameUi::birdPixmap(const QString &pose) const
     return result;
 }
 
+QPixmap GameUi::letterPixmap(const QString &id) const
+{
+    const QPixmap source = m_resources->pixmap(letterResourcePath(id));
+    if (source.isNull()) {
+        return source;
+    }
+    QPixmap scaled = source.scaled(static_cast<int>(GameConstants::LetterDisplayWidth),
+                                   static_cast<int>(GameConstants::LetterDisplayHeight),
+                                   Qt::KeepAspectRatio,
+                                   Qt::SmoothTransformation);
+    // 淡淡的深色描边让放大的信封在亮色天空和草地上都更容易辨认。
+    const int margin = 2;
+    QPixmap silhouette(scaled.size());
+    silhouette.fill(Qt::transparent);
+    {
+        QPainter painter(&silhouette);
+        painter.drawPixmap(0, 0, scaled);
+        painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+        painter.fillRect(silhouette.rect(), QColor(22, 34, 48, 150));
+    }
+    QPixmap result(scaled.size() + QSize(margin * 2, margin * 2));
+    result.fill(Qt::transparent);
+    QPainter painter(&result);
+    for (int dx = -1; dx <= 1; ++dx) {
+        for (int dy = -1; dy <= 1; ++dy) {
+            if (dx == 0 && dy == 0) {
+                continue;
+            }
+            painter.drawPixmap(margin + dx, margin + dy, silhouette);
+        }
+    }
+    painter.drawPixmap(margin, margin, scaled);
+    return result;
+}
+
+QPixmap GameUi::mailboxPixmap(const QString &address, bool received) const
+{
+    const QString path = QStringLiteral(":/assets/mailbox/mailbox_%1_%2.png")
+                             .arg(address.toLower())
+                             .arg(received ? QStringLiteral("received") : QStringLiteral("empty"));
+    const QPixmap source = m_resources->pixmap(path);
+    if (source.isNull()) {
+        return source;
+    }
+    return source.scaled(static_cast<int>(GameConstants::MailboxDisplayWidth),
+                         static_cast<int>(GameConstants::MailboxDisplayHeight),
+                         Qt::KeepAspectRatio,
+                         Qt::SmoothTransformation);
+}
+
 void GameUi::addWorldItem(QGraphicsItem *item)
 {
     if (item == nullptr) {
@@ -1663,6 +1725,26 @@ QGraphicsPixmapItem *GameUi::createPixmapItem(const QPixmap &pixmap,
     auto *item = new QGraphicsPixmapItem(scaled);
     item->setPos(rect.topLeft());
     item->setZValue(zValue);
+    return item;
+}
+
+QGraphicsPixmapItem *GameUi::createProportionalPixmapItem(const QPixmap &pixmap,
+                                                          const QRectF &rect,
+                                                          qreal zValue) const
+{
+    auto *item = new QGraphicsPixmapItem();
+    item->setPos(rect.topLeft());
+    item->setZValue(zValue);
+    if (pixmap.isNull() || rect.width() <= 0.0 || rect.height() <= 0.0) {
+        return item;
+    }
+    const QSize target = rect.size().toSize();
+    const QPixmap scaled = pixmap.scaled(target,
+                                         Qt::KeepAspectRatioByExpanding,
+                                         Qt::SmoothTransformation);
+    const int cropX = qMax(0, (scaled.width() - target.width()) / 2);
+    const int cropY = qMax(0, (scaled.height() - target.height()) / 2);
+    item->setPixmap(scaled.copy(cropX, cropY, target.width(), target.height()));
     return item;
 }
 

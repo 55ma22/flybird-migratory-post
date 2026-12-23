@@ -70,8 +70,9 @@ void LetterTest::landingAndRecoveryConditions()
     QVERIFY(!letter.canRecover(QPointF(100.0, 100.0)));
     letter.updatePosition(0.02);
     QVERIFY(letter.canRecover(QPointF(100.0, 100.0)));
-    QVERIFY(letter.canRecover(QPointF(148.0, 100.0)));
-    QVERIFY(!letter.canRecover(QPointF(149.0, 100.0)));
+    // Playtest feedback: recovery range widened from 48px to 96px.
+    QVERIFY(letter.canRecover(QPointF(196.0, 100.0)));
+    QVERIFY(!letter.canRecover(QPointF(197.0, 100.0)));
 
     QVERIFY(letter.recover());
     QVERIFY(letter.state() == LetterState::Carried);

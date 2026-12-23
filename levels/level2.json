@@ -232,7 +232,7 @@
         "x": 900,
         "y": 700
       },
-      "radius": 36,
+      "radius": 96,
       "refreshSeconds": 8,
       "field": {
         "x": 820,
@@ -247,7 +247,7 @@
         "x": 1190,
         "y": 440
       },
-      "radius": 36,
+      "radius": 96,
       "refreshSeconds": 8,
       "field": {
         "x": 1110,

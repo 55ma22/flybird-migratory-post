@@ -19,7 +19,7 @@ public:
     void resetRound(int levelId, bool isRetry = false);
 
     // Shows the egg immediately if it is valid, has not been shown in its
-    // scope, and the real-time 8 second start interval has elapsed.
+    // scope, and the real-time 3 second start interval has elapsed.
     // A blocked egg is not queued and not marked as shown.
     bool request(int eggId);
     bool request(int eggId, const QString &text);
@@ -42,7 +42,8 @@ public:
     int roundShownCount() const;
 
 private:
-    static constexpr qint64 kMinGapMs = 8000;
+    // 试玩反馈“彩蛋触发太难”：全局展示间隔由 SRS 的 8 秒放宽到 3 秒。
+    static constexpr qint64 kMinGapMs = 3000;
 
     EasterEggCatalog m_catalog;
     int m_levelId = 0;

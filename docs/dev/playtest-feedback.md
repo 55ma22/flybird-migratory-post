@@ -27,6 +27,29 @@
 - 数据校验：`_update_maps.py` 检查障碍与邮箱、邮局、出生点、回收台不相交，障碍之间不重叠、全部在 3200×1080 内，并检查风源 marker 为 field 中心；`_preview_maps.py` 生成三关俯视预览后人工检查分布。完整增补清单以 `levels/level1.json`～`level3.json` 为准。
 - 测试：`tst_bird` 的振翅初速期望改为 `-420`，并新增 `flapRiseDecreasesWithLoad`（0 封单次上升 > 90 像素，3 封上升更小且 > 35 像素）；`tst_game_ui` 新增 `allLevelsRunningPreview`，依次启动三关并截图确认地图与风场可见。Debug 构建后 Offscreen CTest **14/14 通过**。
 
+## 第三轮：邮箱/信件显示、彩蛋与帮助（2026-12-23）
+
+试玩反馈：邮箱和信件太小；彩蛋触发太苛刻；帮助文字太长、像分析报告，要简短按键说明。
+
+- 显示：信件由 20×14 放大到 **44×36**（碰撞仍为 20×14），使用 `art_source/assets_hd/letter/` 的高清图并加 1px 深色轮廓；邮箱由 48×36 放大到 **88×124**（收件区仍为 48×36），使用 HD 素材、保持宽高比并底边对齐收件区底边；已送达状态仍切换为 received 贴图。鸟仍为 96×72，碰撞 24×18。
+- 帮助页改为“一句目标 + 按键表 + 简短提示与小彩蛋提示”，不再写五步分析长文；装载页顶部提示压缩为三行操作，不再拼接长 controlHintText；暂停页和小窗口布局保持原适配。
+- 彩蛋：展示冷却由 **8 秒降为 3 秒**；触发阈值放宽——EG-01/02 在 8 运行秒内两次空 Q/空 E；EG-04 30 秒内两次满袋跨入可用风团；EG-06/07 1.2 秒；EG-08 8 秒；EG-09 1.5 秒；EG-11 同一封信第二次进入同一错邮箱；EG-12 同一封信两轮投出→落地→拾回；EG-13 不再要求窄道，满载三封且 15 秒内两次硬障碍接触；EG-14 离邮局 ≥0.5 秒并两次重入；EG-15/16 同关会话第三次暂停/重试；EG-17 全送达后 8 秒。台词、编号与气泡 2 秒不变。
+- 测试：`tst_easter` 的冷却等待改为 5000ms；`tst_game_flow` 的帮助断言改为简短按键表中的“空格”“振翅”“三封送达后飞回邮局”“小彩蛋”。
+
+## 第四轮：投信、拾取与吸风判定（2026-12-23）
+
+试玩反馈：投信、拾信、吸收风团的判定范围偏小。
+
+- 投信：`Mailbox::containsPath` 与 `Game::mailboxTouchesLetter` 的判定改为“收件区四周扩展（左右 30、上 100、下 8）+ 信件半尺寸（10×7）”；标准邮箱下方路径的命中区域由原 68×50 扩大到约 128×158。`tst_collision` 同步更新边界。
+- 拾取：`RecoverDistance` 由 48 扩大到 **96**；`tst_letter` 的边界断言更新为 196 命中、197 不命中。
+- 吸风：`WindSourceCollectRadius` 由 36 扩大到 **96**，三关与测试关卡的风源 `radius` 同步改为 96；`tst_smoke` 新增 `displayAndPickupRangesAreForgiving` 覆盖显示尺寸与判定范围，记录为对 SRS V1.1 的主动放宽。
+
+## 第五轮：障碍物等比绘制（2026-12-23）
+
+- `assets/level/obstacle_hard_tile.png` 与 `obstacle_safe_top.png` 替换为 HD 版本（151×159、227×187）。
+- `GameUi::createProportionalPixmapItem()` 用 `KeepAspectRatioByExpanding` 等比放大并居中裁切到障碍矩形，替代原先的直接拉伸。安全顶条仍画在障碍顶部 16px 内；碰撞与接触判定不变。
+- 对面积巨大的 L2 `o3` 石墙，若等比放大超过 2 倍会导致贴图糊成色带，因此 `coverScale > 2.0` 时改用按原比例缩放后的 HD 石墙贴图平铺；其余障碍保持 cover 裁切。
+
 ## 对测试报告的处理
 
 - BUG-014（结果页按钮文字截断）：将结果面板改为更紧凑的布局，新增 960×540 最小窗口下的 `resultPageFitsMinimumWindow` 与 `pagesFitMinimumWindow` 测试，检查按钮边界。
@@ -36,19 +59,19 @@
 
 ## 验证
 
-- 构建目录：`C:/Users/Lenovo/flybird_build_int` 与 `C:/Users/Lenovo/flybird_build_rel`（均为 Release 配置）。
+- 构建目录：`C:/Users/Lenovo/flybird_build_int`（Debug 配置）与 `C:/Users/Lenovo/flybird_build_rel`（Release 配置）。
 - Offscreen CTest：两个构建目录均 **14/14 通过**（Release 测试需设置 `QT_PLUGIN_PATH=C:/Qt/6.9.2/mingw_64/plugins`）。
-- 真实 Windows 平台：`tst_game_ui` **9/9 通过**，`tst_game_flow` **9/9 通过**（新增 `loadoutHelpReturnsToLoadout`、`resultPageFitsMinimumWindow`、`pagesFitMinimumWindow`、`allLevelsRunningPreview`）。
-- 重新生成截图到临时目录 `C:\Users\Lenovo\AppData\Local\Temp\flybird_shots_round4_rel`（17 张：01～10 来自 `tst_game_ui`，11～14 来自 `tst_game_flow`，15-level1/2/3-running 来自 `tst_game_ui`）。
-- 新测试包：`E:\新桌面\Learning\software programming\dist\FlyBird-SRS-v1.1-win64.zip`（45,686,213 字节，SHA-256 `5910c242927c47950445170c4aa77feb732468f259d0b6b361e4c5b95c425096`），部署目录同名；已解压到临时目录并在仅含 `C:\Windows\System32;C:\Windows` 的 PATH 下验证可独立启动。
-- 第一轮不改变 SRS V1.1 的关卡、任务规则、彩蛋触发条件与存档结构；第二轮的振翅初速 `-300 → -420`、障碍增补与 `L2.wind.2`/`L3.wind.2` 重排属于按试玩反馈的主动偏离，已记入 [srs-v11-integration.md](srs-v11-integration.md#已知偏差与待确认)。
+- 真实 Windows 平台：Release `tst_game_ui` **9/9 通过**，`tst_game_flow` **9/9 通过**（包含 `loadoutHelpReturnsToLoadout`、`resultPageFitsMinimumWindow`、`pagesFitMinimumWindow`、`allLevelsRunningPreview`）。
+- 重新生成截图到临时目录 `C:\Users\Lenovo\AppData\Local\Temp\flybird_shots_round8_rel`（17 张：01～10 来自 `tst_game_ui`，11～14 来自 `tst_game_flow`，15-level1/2/3-running 来自 `tst_game_ui`）。
+- 新测试包：`E:\新桌面\Learning\software programming\dist\FlyBird-SRS-v1.1-win64.zip`（45,683,720 字节，SHA-256 `c8517eac26cab2851e0ae1c4958aa772c301a26dc42540bb28c23eda2a16232f`），部署目录同名；已在仅含 `C:\Windows\System32;C:\Windows` 的 PATH 下验证独立进程存活。
+- 前两轮为界面可读性、振翅初速、障碍与风场重排；第三～五轮的显示尺寸、判定范围、彩蛋触发/冷却与障碍等比绘制属于按试玩反馈的主动偏离，均记入 [srs-v11-integration.md](srs-v11-integration.md#已知偏差与待确认)。
 
 ## 相关文件
 
-- `src/domain/GameConstants.h`（鸟显示尺寸与振翅初速）
-- `src/presentation/GameUi.cpp` / `GameUi.h`（HUD、帮助、页面气泡、暂停页）
-- `src/control/Game.cpp`（帮助返回、场景切换关闭气泡）
-- `tests/tst_smoke.cpp`、`tests/tst_bird.cpp`、`tests/tst_game_flow.cpp`、`tests/tst_game_ui.cpp`
-- `levels/level1.json`、`levels/level2.json`、`levels/level3.json`（第二轮障碍与风场）
-- `resource_manifest.json`（鸟逻辑显示尺寸 96×72，碰撞 24×18）
-- `assets/bird/*.png`（HD 素材副本）
+- `src/domain/GameConstants.h`（鸟/信/邮箱显示尺寸、振翅初速、拾取/吸风范围）
+- `src/domain/Mailbox.cpp`（收件判定放宽）、`src/control/Game.cpp`（彩蛋阈值、投信/拾取/吸风流程、帮助返回）
+- `src/presentation/GameUi.cpp` / `GameUi.h`（HUD、简短帮助、页面气泡、暂停页、信件/邮箱/障碍绘制）
+- `tests/tst_smoke.cpp`、`tests/tst_bird.cpp`、`tests/tst_collision.cpp`、`tests/tst_letter.cpp`、`tests/tst_easter.cpp`、`tests/tst_game_flow.cpp`、`tests/tst_game_ui.cpp`
+- `levels/level1.json`、`levels/level2.json`、`levels/level3.json`（第二轮障碍与风场、第四轮风源半径）
+- `assets/bird/*.png`、`assets/letter/*.png`、`assets/mailbox/*.png`、`assets/level/obstacle_*.png`（HD 素材副本）
+- `resource_manifest.json`（逻辑尺寸与碰撞元数据）

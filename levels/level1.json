@@ -214,7 +214,7 @@
         "x": 1000,
         "y": 600
       },
-      "radius": 36,
+      "radius": 96,
       "refreshSeconds": 8,
       "field": {
         "x": 920,

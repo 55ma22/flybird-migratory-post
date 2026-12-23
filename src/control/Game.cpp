@@ -348,7 +348,7 @@ bool Game::startLevel(int levelId, bool isRetry)
 
     enterLoadout();
 
-    if (isRetry && m_eggs.retryCount(levelId) >= 5) {
+    if (isRetry && m_eggs.retryCount(levelId) >= 3) {
         tryEgg(16);
     }
     return true;
@@ -429,7 +429,7 @@ void Game::togglePause(bool manual)
             pauseCount = m_eggs.noteManualPause(m_currentLevel);
         }
         showPausePage();
-        if (manual && pauseCount >= 5) {
+        if (manual && pauseCount >= 3) {
             if (tryEgg(15)) {
                 m_pauseTeaVisible = true;
                 if (m_ui != nullptr) {
@@ -475,12 +475,13 @@ void Game::requestDrop()
         if (m_ui != nullptr) {
             m_ui->showHint(QStringLiteral("没有可投递的信件"));
         }
-        const qreal windowStart = m_runTime - 5.0;
+        // 简化后的 EG-01：8 个运行秒内空手按 Q 两次即可触发。
+        const qreal windowStart = m_runTime - 8.0;
         while (!m_emptyQTimes.isEmpty() && m_emptyQTimes.first() < windowStart) {
             m_emptyQTimes.removeFirst();
         }
         m_emptyQTimes.append(m_runTime);
-        if (m_emptyQTimes.size() >= 3) {
+        if (m_emptyQTimes.size() >= 2) {
             m_emptyQTimes.clear();
             tryEgg(1);
         }
@@ -554,12 +555,13 @@ void Game::requestReleaseWind()
         if (m_ui != nullptr) {
             m_ui->showHint(QStringLiteral("没有可释放的风力"));
         }
-        const qreal windowStart = m_runTime - 5.0;
+        // 简化后的 EG-02：8 个运行秒内无风按 E 两次即可触发。
+        const qreal windowStart = m_runTime - 8.0;
         while (!m_emptyETimes.isEmpty() && m_emptyETimes.first() < windowStart) {
             m_emptyETimes.removeFirst();
         }
         m_emptyETimes.append(m_runTime);
-        if (m_emptyETimes.size() >= 3) {
+        if (m_emptyETimes.size() >= 2) {
             m_emptyETimes.clear();
             tryEgg(2);
         }
@@ -622,9 +624,14 @@ bool Game::mailboxTouchesLetter(const Mailbox *mailbox, const Letter *letter) co
     if (mailbox == nullptr || letter == nullptr) {
         return false;
     }
-    const QRectF expanded = mailbox->receiveArea().adjusted(
+    const QRectF deliveryArea = mailbox->receiveArea().adjusted(
+        -GameConstants::MailboxDeliveryMarginX,
+        -GameConstants::MailboxDeliveryMarginTop,
+        GameConstants::MailboxDeliveryMarginX,
+        GameConstants::MailboxDeliveryMarginBottom);
+    const QRectF expanded = deliveryArea.adjusted(
         -kLetterHalfWidth, -kLetterHalfHeight, kLetterHalfWidth, kLetterHalfHeight);
-    // 收件区边缘恰好接触也算“接触/重叠”。
+    // 判定区边缘恰好接触也算“接触/重叠”。
     const QRectF closedExpanded = expanded.adjusted(-1e-6, -1e-6, 1e-6, 1e-6);
     return closedExpanded.intersects(letterRect(letter));
 }
@@ -660,7 +667,8 @@ void Game::handleWrongMailbox(const Letter *letter, const Mailbox *mailbox, bool
         m_ui->showHint(QStringLiteral("不匹配，请投到对应邮箱"));
     }
     const int visits = ++m_wrongVisits[key];
-    if (visits >= 3) {
+    // 简化后的 EG-11：同一封信第二次进入同一个错误邮箱即触发。
+    if (visits >= 2) {
         tryEgg(11);
     } else if (!m_wrongFirstSeen.contains(letter->id())) {
         m_wrongFirstSeen.insert(letter->id());
@@ -747,8 +755,9 @@ void Game::tryAutoPickup(Letter *letter)
     m_standTime = 0.0;
     m_standTriggered = false;
     if (m_awaitingRecover.remove(letter->id())) {
+        // 简化后的 EG-12：同一封信完成两次“投出→落地→拾回”即触发。
         const int cycles = ++m_recoverCycles[letter->id()];
-        if (cycles >= 3) {
+        if (cycles >= 2) {
             tryEgg(12);
         }
     }
@@ -900,7 +909,8 @@ void Game::processWind(qreal dt)
         return;
     }
 
-    const qreal windowStart = m_runTime - 20.0;
+    // 简化后的 EG-04：30 个运行秒内两次带着满风袋跨入可用风团。
+    const qreal windowStart = m_runTime - 30.0;
     while (!m_bagFullTimes.isEmpty() && m_bagFullTimes.first() < windowStart) {
         m_bagFullTimes.removeFirst();
     }
@@ -912,7 +922,7 @@ void Game::processWind(qreal dt)
         if (inside && !wasInside && m_bird->hasStoredWind()
             && source->isAvailable()) {
             m_bagFullTimes.append(m_runTime);
-            if (m_bagFullTimes.size() >= 3) {
+            if (m_bagFullTimes.size() >= 2) {
                 m_bagFullTimes.clear();
                 tryEgg(4);
             }
@@ -953,9 +963,8 @@ bool Game::resolveCollisions()
     bool penaltyApplied = false;
     QString firstPenaltyKey;
 
-    const bool narrow = m_level->isNarrowPassage(m_bird->position());
-    const bool heavyInPassage = narrow
-        && m_bird->carriedCount() >= GameConstants::MaxLetters;
+    // 简化后的 EG-13：不再要求人在窄道里，满载三封时两次硬碰撞即可触发。
+    const bool heavy = m_bird->carriedCount() >= GameConstants::MaxLetters;
 
     for (const auto &obstacle : m_level->obstacles()) {
         const QRectF bounds = obstacle->bounds();
@@ -980,13 +989,13 @@ bool Game::resolveCollisions()
                 penaltyApplied = true;
                 firstPenaltyKey = obstacle->id();
             }
-            if (heavyInPassage) {
+            if (heavy) {
                 m_contactTimes.append(m_runTime);
-                const qreal limit = m_runTime - 10.0;
+                const qreal limit = m_runTime - 15.0;
                 while (!m_contactTimes.isEmpty() && m_contactTimes.first() < limit) {
                     m_contactTimes.removeFirst();
                 }
-                if (m_contactTimes.size() >= 3) {
+                if (m_contactTimes.size() >= 2) {
                     m_contactTimes.clear();
                     tryEgg(13);
                 }
@@ -1154,7 +1163,7 @@ void Game::updateEggTimers(qreal dt)
 
     if (m_keyA && m_keyD) {
         m_oppositeHold += dt;
-        if (!m_oppositeTriggered && m_oppositeHold >= 2.0) {
+        if (!m_oppositeTriggered && m_oppositeHold >= 1.2) {
             m_oppositeTriggered = true;
             tryEgg(6);
         }
@@ -1165,7 +1174,7 @@ void Game::updateEggTimers(qreal dt)
 
     if (m_spaceDown) {
         m_spaceHold += dt;
-        if (!m_spaceTriggered && m_spaceHold >= 2.0) {
+        if (!m_spaceTriggered && m_spaceHold >= 1.2) {
             m_spaceTriggered = true;
             tryEgg(7);
         }
@@ -1180,7 +1189,7 @@ void Game::updateEggTimers(qreal dt)
     const bool atRight = m_keyD && birdRect.right() >= m_level->worldWidth() - 0.01;
     if (atTop || atLeft || atRight) {
         m_edgeHold += dt;
-        if (!m_edgeTriggered && m_edgeHold >= 3.0) {
+        if (!m_edgeTriggered && m_edgeHold >= 1.5) {
             m_edgeTriggered = true;
             tryEgg(9);
         }
@@ -1193,7 +1202,7 @@ void Game::updateEggTimers(qreal dt)
     if (idleGrounded) {
         if (!m_standTriggered) {
             m_standTime += dt;
-            if (m_standTime >= 15.0) {
+            if (m_standTime >= 8.0) {
                 m_standTriggered = true;
                 tryEgg(8);
             }
@@ -1208,9 +1217,9 @@ void Game::updateEggTimers(qreal dt)
         if (!insideOffice) {
             m_officeOutsideTime += dt;
         } else {
-            if (!m_birdWasInPostOffice && m_officeOutsideTime >= 1.0) {
+            if (!m_birdWasInPostOffice && m_officeOutsideTime >= 0.5) {
                 ++m_officeReentries;
-                if (m_officeReentries >= 3) {
+                if (m_officeReentries >= 2) {
                     tryEgg(14);
                 }
             }
@@ -1223,7 +1232,7 @@ void Game::updateEggTimers(qreal dt)
 
     if (m_task->deliveredCount() == GameConstants::MaxLetters) {
         m_allDeliveredTime += dt;
-        if (!m_allDeliveredEggTried && m_allDeliveredTime >= 15.0) {
+        if (!m_allDeliveredEggTried && m_allDeliveredTime >= 8.0) {
             m_allDeliveredEggTried = true;
             tryEgg(17);
         }

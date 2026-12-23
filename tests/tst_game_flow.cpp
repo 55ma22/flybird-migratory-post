@@ -301,9 +301,10 @@ void GameFlowTest::loadoutHelpReturnsToLoadout()
     QLabel *helpText = game.findChild<QLabel *>(QStringLiteral("helpText"));
     QVERIFY(helpText != nullptr);
     QVERIFY(helpText->isVisible());
-    QVERIFY(helpText->text().contains(QStringLiteral("装信")));
-    QVERIFY(helpText->text().contains(QStringLiteral("投信")));
-    QVERIFY(helpText->text().contains(QStringLiteral("返航")));
+    QVERIFY(helpText->text().contains(QStringLiteral("空格")));
+    QVERIFY(helpText->text().contains(QStringLiteral("振翅")));
+    QVERIFY(helpText->text().contains(QStringLiteral("三封送达后飞回邮局")));
+    QVERIFY(helpText->text().contains(QStringLiteral("小彩蛋")));
 
     QPushButton *backButton = findVisibleButton(game, QStringLiteral("返回"));
     QVERIFY(backButton != nullptr);
