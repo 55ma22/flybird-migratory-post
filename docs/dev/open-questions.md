@@ -65,7 +65,7 @@
 - 存档路径 `%LOCALAPPDATA%\MigratoryPost\save.json`，字段为 `schema_version / unlocked_level / best_scores / sound_enabled`；写入使用 `QSaveFile`。
 - 损坏或不兼容存档采用“复制备份到 `.corrupt-<时间>` + 保留原文件 + 本会话禁止写回”，而不是重命名移走原文件；`ISaveStorage` 额外增加了 `exists()`。
 - 音效默认开启，12 个 WAV 全部预加载；UI 切换音效时立即尝试保存；无音量滑杆。主菜单与 HUD 都能切换音效。
-- 第二、三关的关卡名与布置是临时版本；风源位置也是临时配置。
+- 第二、三关的关卡名与布置曾是临时版本；SRS V1.1 整合后使用正式配置，第二轮试玩反馈又对其障碍与上层风场做了增补/重排。
 - 帮助页可从主菜单和暂停页进入；暂停页进入帮助后返回暂停页（不自动恢复行动）。
 
 ## M3 已实现、待确认的约定
@@ -105,4 +105,5 @@
   - 保留 1/2/3 辅助选信键。
   - 未做 2 小时稳定性、100 次暂停/50 次重试压力测试与真实音频硬件故障注入；未创建 GitHub Release。
   - 仓库为公开课程项目，无需保密；旧 PR #1 保持打开，由有权限的仓库 owner 决定后续处理。
-- 当前验证：Debug/Release CTest 均 14/14；真实 Windows `tst_game_ui` 8/8；发布包 `dist/FlyBird-SRS-v1.1-win64.zip`（45,679,229 字节，SHA-256 `6b1d8324c5d7aba03e78e14e7f74719a667f65eb23c8437ab41ed686dfda13aa`）。
+- 当前验证：Debug/Release CTest 均 14/14；真实 Windows `tst_game_ui` 9/9、`tst_game_flow` 9/9；发布包 `dist/FlyBird-SRS-v1.1-win64.zip`（45,686,213 字节，SHA-256 `5910c242927c47950445170c4aa77feb732468f259d0b6b361e4c5b95c425096`）。
+- 2026-12-23 第二轮试玩反馈后主动偏离：SRS V1.1 AT-02 振翅初速 `-300` 改为 `-420`（重力、载重衰减、冷却不变），单次按空格理论上最高上升约 98 / 74.6 / 56.8 / 43.2 像素（0～3 封）；三关障碍增至 17 / 19 / 26 个，`L2.wind.2` 标记点改为 `(1190,440)`、`L3.wind.2` 改为 `(1680,360)`，均移到对应上层窄道入口左侧。详见 [playtest-feedback.md](playtest-feedback.md)。如验收要求严格对齐 SRS 参数，需回退这些调整。

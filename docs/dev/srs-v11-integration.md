@@ -1,6 +1,6 @@
 # SRS V1.1 整合记录（scheme A）
 
-记录时间：2026-12-23。本记录描述把正式需求规格说明书 V1.1 与协作者 PR 中的正式内容整合进当前 `main` 主干（层级架构、14 项 CTest、M4 发布流程）的结果。没有直接合并旧 PR `feat/desktop-client`。整合后根据试玩反馈把小鸟显示从 48×36 放大为 96×72（碰撞盒仍为 24×18），修订明细见 [playtest-feedback.md](playtest-feedback.md)。
+记录时间：2026-12-23。本记录描述把正式需求规格说明书 V1.1 与协作者 PR 中的正式内容整合进当前 `main` 主干（层级架构、14 项 CTest、M4 发布流程）的结果。没有直接合并旧 PR `feat/desktop-client`。整合后根据试玩反馈把小鸟显示从 48×36 放大为 96×72（碰撞盒仍为 24×18），修订明细见 [playtest-feedback.md](playtest-feedback.md)。第二轮试玩反馈后，振翅初速由 SRS 的 `-300` 调整为 `-420`，并增补/重排了三关障碍与上层风场，详见同一文档。
 
 ## 输入与基线
 
@@ -8,7 +8,7 @@
 - 整合分支：`feat/srs-v11`。
 - 正式需求：[SRS-v1.1.docx](../baseline/SRS-v1.1.docx)（来自协作者仓库与课程目录，185,719 字节）。
 - 正式关卡数据：由协作者 PR 的 `config/levels.json` 转换为 `levels/level1.json`～`level3.json`。
-- 保留内容：`FlyBirdCore` / `FlyBirdShell` / `FlyBird` / 14 个测试目标、四层代码结构、`Game`（`QGraphicsView`）与 `GameUi`（QWidget 覆盖层）实现方式、M4 的 `windeployqt` 发布流程；小鸟显示在整合时为 48×36，试玩反馈修订后为 96×72，碰撞盒始终为 24×18。
+- 保留内容：`FlyBirdCore` / `FlyBirdShell` / `FlyBird` / 14 个测试目标、四层代码结构、`Game`（`QGraphicsView`）与 `GameUi`（QWidget 覆盖层）实现方式、M4 的 `windeployqt` 发布流程；小鸟显示在整合时为 48×36，试玩反馈修订后为 96×72，碰撞盒始终为 24×18；振翅初速在第二轮试玩反馈后由 `-300` 调整为 `-420`。
 
 ## 正式关卡与配置
 
@@ -17,10 +17,10 @@
 | 关卡 | 名称 / 副标题 | 邮箱 A/B/C | 风源 | 回收台 |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | 林间初投 / 晨曦林间 | A(760,1004) B(1466,364) C(2866,744) | 1 个，标记 (1000,600) | r1(300,1040)、r2(2300,1040) |
-| 2 | 峡谷借风 / 青山古镇峡谷 | A(1320,1004) B(2520,364) C(2900,1004) | 2 个，(900,700)、(1750,720) | r1(320,1040)、r2(2150,1040) |
-| 3 | 山顶急件 / 暮色灯塔悬崖 | A(950,1004) B(1460,304) C(2750,664) | 2 个，(800,760)、(1500,430) | r1(330,1040)、r2(1550,1040)、r3(2700,1040) |
+| 2 | 峡谷借风 / 青山古镇峡谷 | A(1320,1004) B(2520,364) C(2900,1004) | 2 个，(900,700)、(1190,440) | r1(320,1040)、r2(2150,1040) |
+| 3 | 山顶急件 / 暮色灯塔悬崖 | A(950,1004) B(1460,304) C(2750,664) | 2 个，(800,760)、(1680,360) | r1(330,1040)、r2(1550,1040)、r3(2700,1040) |
 
-- 每关的障碍、安全顶面、窄道、风场矩形与 `recoveryPointId` 与协作者配置一致；邮箱 `hint` 写入 JSON，供装载页与提示使用。
+- 邮箱、邮局、出生点、回收台、窄道范围与协作者配置一致；每关的障碍与固定风场在第二轮试玩反馈后增补/重排（障碍数 17 / 19 / 26，L2.wind.2 与 L3.wind.2 移到对应上层窄道入口左侧），明细见 [playtest-feedback.md](playtest-feedback.md)。邮箱 `hint` 写入 JSON，供装载页与提示使用。
 - 关卡 JSON 仍是唯一数据源（`levels/level1.json`～`level3.json`，通过 `levels.qrc` 编入可执行文件）。
 - `Level` 增补 `subtitle()`、`description()`、`groundY()`；`Mailbox` 增补 `hint()`；`LevelRepository` 支持这些可选字段并保持旧测试关卡兼容（无 `groundY` 时默认为世界高度）。
 
@@ -58,15 +58,16 @@
 - 只有硬障碍的新接触扣 5 秒；安全顶面、地面可站立不扣时；世界左右与顶部边界只限位不扣时；同一连续接触只扣一次，同一步多个新硬障碍只扣一次。
 - 信件：先判匹配邮箱接触/重叠（InFlight 与 Landed 均可送达），再判错误邮箱与实体表面；错误邮箱不确认送达并提示“不匹配，请投到对应邮箱”；出界或不可达表面移至指定/最近回收台，落点按回收台表面减去信件半高（7），并显示“信件已移至回收台”；落地 0.5 秒后、鸟中心距信中心 ≤48 且携带 <3 自动拾回。
 - 信件最大下落速度 360；小鸟增加 `grounded()` 状态（站立/地面/安全顶为 true，振翅与未支撑下坠为 false）；`DeliveryTask::recoverLetter` 拒绝携带已达 3 封时拾回。
+- 振翅与重力：重力 `900 + 120n`、最大下落 `420 + 30n`、振翅冷却 0.18 秒与 SRS 一致；`BirdFlapBase` 由 SRS 的 `-300` 提高到 `-420`（单次按空格最高上升约 98 / 74.6 / 56.8 / 43.2 像素，对应 0～3 封），用于解决试玩反馈的“每次按空格飞得太低”。这是主动偏离，见“已知偏差与待确认”。
 - 存档：目录仍为 `%LOCALAPPDATA%\MigratoryPost\save.json`，字段 `schema_version` / `unlocked_level` / `best_scores` / `sound_enabled`。字段缺失或类型/范围异常时按该字段默认值处理并忽略未知字段；仅 JSON 无法解析或版本不支持时保留原文件并提示“记录无法读取，本次使用默认进度”，本次会话不写回；读取后按最高分校正解锁（最高已完成关之后一关纳入解锁，上限 3）；写入失败提示“记录暂时无法保存”，保留内存进度，后续可重试。
 - 窗口关闭时尝试保存（写入阻止状态下不覆盖原文件）；失焦自动暂停且不自动恢复，不触发按键。
 
 ## 验证
 
-- Debug（`C:/Users/Lenovo/flybird_build_int`）与 Release（`C:/Users/Lenovo/flybird_build_rel`）均构建成功。
-- Offscreen CTest：**14/14 通过**（Debug 与 Release）。Release 构建目录内存在旧部署的 `platforms/qwindows.dll`，运行 offscreen 测试时需设置 `QT_PLUGIN_PATH=C:/Qt/6.9.2/mingw_64/plugins`（测试进程会优先在应用目录找平台插件）；Debug 构建目录无该问题。
-- 真实 Windows 平台：`tst_game_ui` **8/8 通过**、`tst_game_flow` **9/9 通过**（1920×1080、150% DPI，另含 960×540 最小窗口下的装载/帮助/结果/暂停页面适配验证），并重新生成界面截图（菜单、装载、运行、暂停、重试、帮助、三关装载、彩蛋气泡、结果页与最小窗口页面）。
-- `tst_easter` 已按新管理器重写并保留 5 个测试槽；`tst_game_flow` 的补装流程改为点击“取信”按钮，并新增 `loadoutHelpReturnsToLoadout`、`resultPageFitsMinimumWindow`、`pagesFitMinimumWindow`；`tst_game_ui` 的彩蛋用例改为装载页取消全部勾选触发 EG-05；`tst_level` 改为正式关卡名/回收点/风源数量；`tst_save` 改为宽松字段回退与解锁校正；`tst_letter` 新增最大下落速度 360 的用例；`tst_smoke` 新增 `birdDisplayIsReadable`（96×72 显示、24×18 碰撞）。`DeliveryTask::recoverLetter` 增加了携带 <3 的守卫（由于一局只有 3 封信且只有落地信可拾回，该守卫在正常流程下是防御性的，未单独构造不可达用例）。
+- Release 配置的两个构建目录（`C:/Users/Lenovo/flybird_build_int`、`C:/Users/Lenovo/flybird_build_rel`）均构建成功。
+- Offscreen CTest：两个构建目录均 **14/14 通过**。构建目录内存在旧部署的 `platforms/qwindows.dll` 时，运行 offscreen 测试需设置 `QT_PLUGIN_PATH=C:/Qt/6.9.2/mingw_64/plugins`（测试进程会优先在应用目录找平台插件）。
+- 真实 Windows 平台：`tst_game_ui` **9/9 通过**、`tst_game_flow` **9/9 通过**（1920×1080、150% DPI，另含 960×540 最小窗口下的装载/帮助/结果/暂停页面适配验证），并重新生成 17 张界面截图（菜单、装载、运行、暂停、重试、帮助、三关装载、彩蛋气泡、结果页、最小窗口页面与三关运行截图）。
+- `tst_easter` 已按新管理器重写并保留 5 个测试槽；`tst_game_flow` 的补装流程改为点击“取信”按钮，并新增 `loadoutHelpReturnsToLoadout`、`resultPageFitsMinimumWindow`、`pagesFitMinimumWindow`；`tst_game_ui` 的彩蛋用例改为装载页取消全部勾选触发 EG-05，并新增 `allLevelsRunningPreview`；`tst_bird` 新增 `flapRiseDecreasesWithLoad`（振翅初速期望 `-420`）；`tst_level` 改为正式关卡名/回收点/风源数量；`tst_save` 改为宽松字段回退与解锁校正；`tst_letter` 新增最大下落速度 360 的用例；`tst_smoke` 新增 `birdDisplayIsReadable`（96×72 显示、24×18 碰撞）。`DeliveryTask::recoverLetter` 增加了携带 <3 的守卫（由于一局只有 3 封信且只有落地信可拾回，该守卫在正常流程下是防御性的，未单独构造不可达用例）。
 
 ## 本机构建与测试
 
@@ -88,13 +89,14 @@ ctest --test-dir C:/Users/Lenovo/flybird_build_rel --output-on-failure
 ## 发布包
 
 - 部署目录：`E:\新桌面\Learning\software programming\dist\FlyBird-SRS-v1.1-win64`
-- 压缩包：`E:\新桌面\Learning\software programming\dist\FlyBird-SRS-v1.1-win64.zip`（45,683,388 字节，含 2026-12-23 试玩反馈修订）
-- SHA-256：`e014a5b6def35a3c158e479134cbd1d41720ae7b3aa91d3930644c914cf3e1a7`
+- 压缩包：`E:\新桌面\Learning\software programming\dist\FlyBird-SRS-v1.1-win64.zip`（45,686,213 字节，含 2026-12-23 两轮试玩反馈修订）
+- SHA-256：`5910c242927c47950445170c4aa77feb732468f259d0b6b361e4c5b95c425096`
 - 部署命令：`windeployqt --release --compiler-runtime --no-translations --dir <部署目录> <部署目录>\FlyBird.exe`
 - 已在仅含 `C:\Windows\System32;C:\Windows` 的 PATH 下验证独立启动，进程存活；未做代码签名。
 
 ## 已知偏差与待确认
 
+- 振翅初速与关卡布置：SRS V1.1 AT-02 的振翅初速为 `-300 / -270 / -210`（0 / 1 / 3 封），当前 `BirdFlapBase` 为 `-420`；三关障碍与固定风场在第二轮试玩反馈后增补/重排，`L2.wind.2` 与 `L3.wind.2` 标记点改为 `(1190,440)` 与 `(1680,360)`。这是按组内试玩反馈做出的主动偏离，重力、载重衰减、冷却与任务规则不变；如验收要求严格对齐 SRS 原参数，需要回退这三处配置。
 - 窗口与逻辑视口：SRS V1.1 写默认窗口 960×720、逻辑视口 960×540 等比留边；当前保留主干的 1280×720 视图与“视口高度适配 + 横向跟随”镜头，未改为 960×540 逻辑视口留边。核心世界坐标、碰撞、速度和交互区域不随窗口改变，但屏幕像素与逻辑像素的映射与 SRS 描述不同；如验收严格要求 960×540 逻辑视口，需要单独调整相机与 UI 布局。
 - 保留 1/2/3 选信作为辅助键；SRS 主要要求鼠标点击信件栏。
 - 运行中的彩蛋气泡显示在 HUD/信件栏下方，与资源文档标注的“底部居中”不同；页面彩蛋气泡改为面板内提示条以避免遮挡标题。本轮按试玩反馈把小屏/最小窗口下的暂停页 HUD 隐藏（暂停面板自身显示送达数与剩余时间）。

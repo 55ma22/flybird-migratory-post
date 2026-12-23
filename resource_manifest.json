@@ -14,8 +14,8 @@
       "hd_file": "assets_hd/bird/bird_idle.png",
       "module": "Bird",
       "logical_size": [
-        32,
-        24
+        96,
+        72
       ],
       "collision_size": [
         24,
@@ -32,8 +32,8 @@
       "hd_file": "assets_hd/bird/bird_flap_up.png",
       "module": "Bird",
       "logical_size": [
-        32,
-        24
+        96,
+        72
       ],
       "collision_size": [
         24,
@@ -50,8 +50,8 @@
       "hd_file": "assets_hd/bird/bird_flap_down.png",
       "module": "Bird",
       "logical_size": [
-        32,
-        24
+        96,
+        72
       ],
       "collision_size": [
         24,
@@ -68,8 +68,8 @@
       "hd_file": "assets_hd/bird/bird_glide.png",
       "module": "Bird",
       "logical_size": [
-        32,
-        24
+        96,
+        72
       ],
       "collision_size": [
         24,
@@ -86,8 +86,8 @@
       "hd_file": "assets_hd/bird/bird_wind_glow.png",
       "module": "Bird",
       "logical_size": [
-        32,
-        24
+        96,
+        72
       ],
       "collision_size": null,
       "anchor": "center",

@@ -19,7 +19,8 @@ inline constexpr qreal BirdCollisionHeight = 18.0;
 inline constexpr qreal BirdHorizontalSpeed = 160.0;
 inline constexpr qreal BirdGravityBase = 900.0;
 inline constexpr qreal BirdGravityPerLetter = 120.0;
-inline constexpr qreal BirdFlapBase = -300.0;
+// 试玩反馈“按一次空格上升太低”：在 SRS V1.1 的 -300 基础上增强到 -420；重力、载重衰减与冷却保持不变。
+inline constexpr qreal BirdFlapBase = -420.0;
 inline constexpr qreal BirdFlapPerLetter = 30.0;
 inline constexpr qreal BirdMaxFallBase = 420.0;
 inline constexpr qreal BirdMaxFallPerLetter = 30.0;

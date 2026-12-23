@@ -125,6 +125,96 @@
       "height": 240,
       "topSafe": false,
       "recoveryPointId": "r2"
+    },
+    {
+      "id": "L2.o10",
+      "x": 420,
+      "y": 0,
+      "width": 90,
+      "height": 240,
+      "topSafe": false,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L2.o11",
+      "x": 200,
+      "y": 460,
+      "width": 140,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L2.o12",
+      "x": 560,
+      "y": 640,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L2.o13",
+      "x": 1000,
+      "y": 620,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L2.o14",
+      "x": 1050,
+      "y": 820,
+      "width": 140,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L2.o15",
+      "x": 2180,
+      "y": 0,
+      "width": 90,
+      "height": 250,
+      "topSafe": false,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L2.o16",
+      "x": 2280,
+      "y": 680,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L2.o17",
+      "x": 2800,
+      "y": 760,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L2.o18",
+      "x": 1360,
+      "y": 680,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L2.o19",
+      "x": 3000,
+      "y": 580,
+      "width": 140,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r2"
     }
   ],
   "narrowPassages": [
@@ -154,14 +244,14 @@
     {
       "id": "L2.wind.2",
       "marker": {
-        "x": 1750,
-        "y": 720
+        "x": 1190,
+        "y": 440
       },
       "radius": 36,
       "refreshSeconds": 8,
       "field": {
-        "x": 1670,
-        "y": 600,
+        "x": 1110,
+        "y": 320,
         "width": 160,
         "height": 240
       }

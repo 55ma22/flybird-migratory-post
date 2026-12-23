@@ -161,6 +161,123 @@
       "height": 24,
       "topSafe": true,
       "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o14",
+      "x": 250,
+      "y": 820,
+      "width": 140,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L3.o15",
+      "x": 520,
+      "y": 700,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L3.o16",
+      "x": 850,
+      "y": 0,
+      "width": 90,
+      "height": 230,
+      "topSafe": false,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L3.o17",
+      "x": 1000,
+      "y": 780,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
+    },
+    {
+      "id": "L3.o18",
+      "x": 1180,
+      "y": 620,
+      "width": 140,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L3.o19",
+      "x": 1320,
+      "y": 520,
+      "width": 140,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L3.o20",
+      "x": 2080,
+      "y": 0,
+      "width": 90,
+      "height": 230,
+      "topSafe": false,
+      "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o21",
+      "x": 2160,
+      "y": 680,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o22",
+      "x": 2280,
+      "y": 540,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o23",
+      "x": 3000,
+      "y": 0,
+      "width": 90,
+      "height": 250,
+      "topSafe": false,
+      "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o24",
+      "x": 2980,
+      "y": 560,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r3"
+    },
+    {
+      "id": "L3.o25",
+      "x": 1600,
+      "y": 560,
+      "width": 150,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r2"
+    },
+    {
+      "id": "L3.o26",
+      "x": 760,
+      "y": 560,
+      "width": 140,
+      "height": 24,
+      "topSafe": true,
+      "recoveryPointId": "r1"
     }
   ],
   "narrowPassages": [
@@ -190,14 +307,14 @@
     {
       "id": "L3.wind.2",
       "marker": {
-        "x": 1500,
-        "y": 430
+        "x": 1680,
+        "y": 360
       },
       "radius": 36,
       "refreshSeconds": 8,
       "field": {
-        "x": 1420,
-        "y": 310,
+        "x": 1600,
+        "y": 240,
         "width": 160,
         "height": 240
       }

@@ -61,6 +61,7 @@ private slots:
     void loadoutRequiresASelection();
     void helpFromMenuAndPauseReturns();
     void allUnlockedLevelsLoadFromMenu();
+    void allLevelsRunningPreview();
     void easterEggBubbleAppearsAndExpires();
 };
 
@@ -268,6 +269,41 @@ void GameUiTest::allUnlockedLevelsLoadFromMenu()
     level3Button->click();
     QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 1000);
     saveScreenshot(game, QStringLiteral("09-level3-loadout.png"));
+}
+
+void GameUiTest::allLevelsRunningPreview()
+{
+    GameHarness harness(3, std::array<int, 3>{420, 0, 0}, false);
+    Game &game = harness.game();
+    game.show();
+    QTest::qWait(120);
+
+    for (int levelId = 1; levelId <= 3; ++levelId) {
+        QPushButton *levelButton = findLevelButton(game, levelId);
+        QVERIFY(levelButton != nullptr);
+        QVERIFY(levelButton->isEnabled());
+        levelButton->click();
+        QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Loadout, 1000);
+
+        const QList<QCheckBox *> checks = findVisibleLoadChecks(game);
+        QVERIFY(!checks.isEmpty());
+        checks.at(0)->setChecked(true);
+
+        QPushButton *goButton = findVisibleButton(game, QStringLiteral("出发"));
+        QVERIFY(goButton != nullptr);
+        QVERIFY(goButton->isEnabled());
+        goButton->click();
+        QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Running, 1000);
+        QTest::qWait(350);
+        saveScreenshot(game, QStringLiteral("15-level%1-running.png").arg(levelId));
+
+        QTest::keyClick(&game, Qt::Key_Escape);
+        QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::Paused, 1000);
+        QPushButton *backButton = findVisibleButton(game, QStringLiteral("返回主菜单"));
+        QVERIFY(backButton != nullptr);
+        backButton->click();
+        QTRY_VERIFY_WITH_TIMEOUT(game.state() == GameState::MainMenu, 1000);
+    }
 }
 
 void GameUiTest::easterEggBubbleAppearsAndExpires()
