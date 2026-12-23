@@ -1,6 +1,6 @@
 # SRS V1.1 整合记录（scheme A）
 
-记录时间：2026-12-23。本记录描述把正式需求规格说明书 V1.1 与协作者 PR 中的正式内容整合进当前 `main` 主干（层级架构、14 项 CTest、48×36 小鸟显示、M4 发布流程）的结果。没有直接合并旧 PR `feat/desktop-client`。
+记录时间：2026-12-23。本记录描述把正式需求规格说明书 V1.1 与协作者 PR 中的正式内容整合进当前 `main` 主干（层级架构、14 项 CTest、M4 发布流程）的结果。没有直接合并旧 PR `feat/desktop-client`。整合后根据试玩反馈把小鸟显示从 48×36 放大为 96×72（碰撞盒仍为 24×18），修订明细见 [playtest-feedback.md](playtest-feedback.md)。
 
 ## 输入与基线
 
@@ -8,7 +8,7 @@
 - 整合分支：`feat/srs-v11`。
 - 正式需求：[SRS-v1.1.docx](../baseline/SRS-v1.1.docx)（来自协作者仓库与课程目录，185,719 字节）。
 - 正式关卡数据：由协作者 PR 的 `config/levels.json` 转换为 `levels/level1.json`～`level3.json`。
-- 保留内容：`FlyBirdCore` / `FlyBirdShell` / `FlyBird` / 14 个测试目标、四层代码结构、`Game`（`QGraphicsView`）与 `GameUi`（QWidget 覆盖层）实现方式、48×36 小鸟显示与 24×18 碰撞盒、M4 的 `windeployqt` 发布流程。
+- 保留内容：`FlyBirdCore` / `FlyBirdShell` / `FlyBird` / 14 个测试目标、四层代码结构、`Game`（`QGraphicsView`）与 `GameUi`（QWidget 覆盖层）实现方式、M4 的 `windeployqt` 发布流程；小鸟显示在整合时为 48×36，试玩反馈修订后为 96×72，碰撞盒始终为 24×18。
 
 ## 正式关卡与配置
 
@@ -37,7 +37,7 @@
   - EG-12 同一封信同局第三次投出未送达、落稳、再拾回；EG-13 携带 3 封在窄道内 10 运行秒内三次独立硬障碍接触；
   - EG-14 送达数为 0 时累计第三次离开邮局 ≥1 秒后再进入；EG-15 本会话同关累计第 5 次主动暂停（暂停页茶杯文字）；EG-16 本会话同关累计第 5 次重试（重试后的装载页）；
   - EG-17 第三封送达后 15 运行秒仍未返航；EG-18 三封送达且剩余时间 >0 回到邮局成功结算（成功页）。
-- 展示冲突：彩蛋气泡与底部提示条分区显示，彩蛋不压住关键提示；气泡固定显示在 HUD/信件栏下方。失焦或页面切换会关闭当前气泡且不重放；被拦截的彩蛋不排队、不标记。
+- 展示冲突：彩蛋气泡与底部提示条分区显示，彩蛋不压住关键提示；运行中气泡显示在 HUD/信件栏下方。装载/暂停/成功页的页面彩蛋气泡改为插入当前面板顶部的紧凑提示条（`pageBubble` 属性），不再使用全屏悬浮气泡遮挡面板标题。失焦或页面切换会关闭当前气泡且不重放；被拦截的彩蛋不排队、不标记。
 - 未强制实现的可选视觉：EG-06 左右张望、EG-08 收翅待机、EG-17 返航箭头上的小房子/月亮装饰；这些不影响判定、任务或成绩。
 
 ## 操作、HUD 与页面
@@ -65,8 +65,8 @@
 
 - Debug（`C:/Users/Lenovo/flybird_build_int`）与 Release（`C:/Users/Lenovo/flybird_build_rel`）均构建成功。
 - Offscreen CTest：**14/14 通过**（Debug 与 Release）。Release 构建目录内存在旧部署的 `platforms/qwindows.dll`，运行 offscreen 测试时需设置 `QT_PLUGIN_PATH=C:/Qt/6.9.2/mingw_64/plugins`（测试进程会优先在应用目录找平台插件）；Debug 构建目录无该问题。
-- 真实 Windows 平台：`tst_game_ui` **8/8 通过**（1920×1080、150% DPI），并重新生成 10 张界面截图（菜单、装载、运行、暂停、重试、帮助、三关装载、彩蛋气泡）。
-- `tst_easter` 已按新管理器重写并保留 5 个测试槽；`tst_game_flow` 的补装流程改为点击“取信”按钮；`tst_game_ui` 的彩蛋用例改为装载页取消全部勾选触发 EG-05；`tst_level` 改为正式关卡名/回收点/风源数量；`tst_save` 改为宽松字段回退与解锁校正；`tst_letter` 新增最大下落速度 360 的用例。`DeliveryTask::recoverLetter` 增加了携带 <3 的守卫（由于一局只有 3 封信且只有落地信可拾回，该守卫在正常流程下是防御性的，未单独构造不可达用例）。
+- 真实 Windows 平台：`tst_game_ui` **8/8 通过**、`tst_game_flow` **9/9 通过**（1920×1080、150% DPI，另含 960×540 最小窗口下的装载/帮助/结果/暂停页面适配验证），并重新生成界面截图（菜单、装载、运行、暂停、重试、帮助、三关装载、彩蛋气泡、结果页与最小窗口页面）。
+- `tst_easter` 已按新管理器重写并保留 5 个测试槽；`tst_game_flow` 的补装流程改为点击“取信”按钮，并新增 `loadoutHelpReturnsToLoadout`、`resultPageFitsMinimumWindow`、`pagesFitMinimumWindow`；`tst_game_ui` 的彩蛋用例改为装载页取消全部勾选触发 EG-05；`tst_level` 改为正式关卡名/回收点/风源数量；`tst_save` 改为宽松字段回退与解锁校正；`tst_letter` 新增最大下落速度 360 的用例；`tst_smoke` 新增 `birdDisplayIsReadable`（96×72 显示、24×18 碰撞）。`DeliveryTask::recoverLetter` 增加了携带 <3 的守卫（由于一局只有 3 封信且只有落地信可拾回，该守卫在正常流程下是防御性的，未单独构造不可达用例）。
 
 ## 本机构建与测试
 
@@ -88,8 +88,8 @@ ctest --test-dir C:/Users/Lenovo/flybird_build_rel --output-on-failure
 ## 发布包
 
 - 部署目录：`E:\新桌面\Learning\software programming\dist\FlyBird-SRS-v1.1-win64`
-- 压缩包：`E:\新桌面\Learning\software programming\dist\FlyBird-SRS-v1.1-win64.zip`（45,679,229 字节）
-- SHA-256：`6b1d8324c5d7aba03e78e14e7f74719a667f65eb23c8437ab41ed686dfda13aa`
+- 压缩包：`E:\新桌面\Learning\software programming\dist\FlyBird-SRS-v1.1-win64.zip`（45,683,388 字节，含 2026-12-23 试玩反馈修订）
+- SHA-256：`e014a5b6def35a3c158e479134cbd1d41720ae7b3aa91d3930644c914cf3e1a7`
 - 部署命令：`windeployqt --release --compiler-runtime --no-translations --dir <部署目录> <部署目录>\FlyBird.exe`
 - 已在仅含 `C:\Windows\System32;C:\Windows` 的 PATH 下验证独立启动，进程存活；未做代码签名。
 
@@ -97,6 +97,6 @@ ctest --test-dir C:/Users/Lenovo/flybird_build_rel --output-on-failure
 
 - 窗口与逻辑视口：SRS V1.1 写默认窗口 960×720、逻辑视口 960×540 等比留边；当前保留主干的 1280×720 视图与“视口高度适配 + 横向跟随”镜头，未改为 960×540 逻辑视口留边。核心世界坐标、碰撞、速度和交互区域不随窗口改变，但屏幕像素与逻辑像素的映射与 SRS 描述不同；如验收严格要求 960×540 逻辑视口，需要单独调整相机与 UI 布局。
 - 保留 1/2/3 选信作为辅助键；SRS 主要要求鼠标点击信件栏。
-- 彩蛋气泡固定在 HUD/信件栏下方，与资源文档标注的“底部居中”不同，但与主干的视觉布局一致。
+- 运行中的彩蛋气泡显示在 HUD/信件栏下方，与资源文档标注的“底部居中”不同；页面彩蛋气泡改为面板内提示条以避免遮挡标题。本轮按试玩反馈把小屏/最小窗口下的暂停页 HUD 隐藏（暂停面板自身显示送达数与剩余时间）。
 - 未做长时间（2 小时）稳定性、100 次暂停/50 次重试压力测试与真实音频硬件故障注入；未创建 GitHub Release。
 - 仓库为公开仓库（课程项目无需保密）；协作者旧 PR #1 仍保留不合并，本整合以 `feat/srs-v11` 分支提交。

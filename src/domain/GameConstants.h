@@ -11,8 +11,9 @@ inline constexpr qreal WorldHeight = 1080.0;
 inline constexpr int MaxLetters = 3;
 inline constexpr int LevelCount = 3;
 
-inline constexpr qreal BirdDisplayWidth = 48.0;
-inline constexpr qreal BirdDisplayHeight = 36.0;
+// 显示尺寸用于阅读性（试玩反馈“鸟在场景中太小”），碰撞盒保持 24×18。
+inline constexpr qreal BirdDisplayWidth = 96.0;
+inline constexpr qreal BirdDisplayHeight = 72.0;
 inline constexpr qreal BirdCollisionWidth = 24.0;
 inline constexpr qreal BirdCollisionHeight = 18.0;
 inline constexpr qreal BirdHorizontalSpeed = 160.0;

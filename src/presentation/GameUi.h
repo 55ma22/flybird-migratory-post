@@ -149,6 +149,7 @@ private:
     QLabel *m_carriedLabel = nullptr;
     QLabel *m_deliveredLabel = nullptr;
     QLabel *m_windIcon = nullptr;
+    QLabel *m_windLabel = nullptr;
     QLabel *m_targetLabel = nullptr;
     QPushButton *m_hudSoundButton = nullptr;
     QFrame *m_hintBar = nullptr;
@@ -170,6 +171,7 @@ private:
     QPushButton *m_helpBackButton = nullptr;
     bool m_soundEnabled = true;
     QLabel *m_loadoutTitle = nullptr;
+    QLabel *m_loadoutGuide = nullptr;
     QLabel *m_loadoutInfo = nullptr;
     QWidget *m_loadoutList = nullptr;
     QVBoxLayout *m_loadoutListLayout = nullptr;
@@ -179,6 +181,7 @@ private:
     int m_lastLoadoutSelection = -1;
     QPushButton *m_loadoutSubmit = nullptr;
     QPushButton *m_loadoutContinue = nullptr;
+    QPushButton *m_loadoutHelp = nullptr;
     QPushButton *m_loadoutBack = nullptr;
     QLabel *m_pauseInfo = nullptr;
     QLabel *m_pauseCountLabel = nullptr;

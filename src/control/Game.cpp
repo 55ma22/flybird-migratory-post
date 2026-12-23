@@ -371,6 +371,7 @@ void Game::enterLoadout()
     m_standTriggered = false;
 
     if (m_ui != nullptr) {
+        m_ui->hideBubble();
         m_ui->syncWorld(m_level.get(), m_task.get(), m_bird.get(), m_tempWindField.get());
         m_ui->showLoadout(m_level.get(), m_task.get());
     }
@@ -420,6 +421,9 @@ void Game::togglePause(bool manual)
         m_pickupAvailable = false;
         m_state = GameState::Paused;
         m_pauseTeaVisible = false;
+        if (m_ui != nullptr) {
+            m_ui->hideBubble();
+        }
         int pauseCount = m_eggs.pauseCount(m_currentLevel);
         if (manual) {
             pauseCount = m_eggs.noteManualPause(m_currentLevel);
@@ -770,6 +774,7 @@ void Game::settle(bool success, const QString &reason)
     m_accumulator = 0.0;
     clearInput();
     if (m_ui != nullptr) {
+        m_ui->hideBubble();
         m_ui->setPickupAvailable(false);
         m_ui->setArrowTarget(QPointF(), false, false);
     }
@@ -789,13 +794,12 @@ void Game::settle(bool success, const QString &reason)
         const bool saved = m_saveData.save(&m_storage);
         const bool newRecord = score > previousBest;
 
-        details = QStringLiteral("送达：%1/%2\n有效用时：%3 秒\n碰撞次数：%4\n剩余有效时间：%5 秒\n最终得分：%6\n历史最高分：%7")
+        details = QStringLiteral("送达：%1/%2 · 有效用时：%3 秒\n碰撞次数：%4 · 剩余有效时间：%5 秒\n历史最高分：%6")
                       .arg(delivered)
                       .arg(GameConstants::MaxLetters)
                       .arg(elapsed, 0, 'f', 1)
                       .arg(m_collisions)
                       .arg(remaining, 0, 'f', 1)
-                      .arg(score)
                       .arg(best);
         if (newRecord) {
             details += QStringLiteral("\n新纪录！");
@@ -821,7 +825,7 @@ void Game::settle(bool success, const QString &reason)
     } else {
         m_score.resetCurrent();
         m_audio.play(QStringLiteral("level_fail"));
-        details = QStringLiteral("送达：%1/%2\n用时：%3 秒")
+        details = QStringLiteral("送达：%1/%2 · 用时：%3 秒")
                       .arg(delivered)
                       .arg(GameConstants::MaxLetters)
                       .arg(elapsed, 0, 'f', 1);
@@ -1698,12 +1702,14 @@ void Game::onQuit()
 
 void Game::onHelpRequested()
 {
-    if (m_state != GameState::MainMenu && m_state != GameState::Paused) {
+    if (m_state != GameState::MainMenu && m_state != GameState::Paused
+        && m_state != GameState::Loadout) {
         return;
     }
     m_stateBeforeHelp = m_state;
     m_state = GameState::Help;
     if (m_ui != nullptr) {
+        m_ui->hideBubble();
         m_ui->showHelp();
     }
     setFocus();
@@ -1718,6 +1724,14 @@ void Game::onHelpClosed()
     if (m_stateBeforeHelp == GameState::Paused) {
         m_state = GameState::Paused;
         showPausePage();
+    } else if (m_stateBeforeHelp == GameState::Loadout) {
+        m_state = GameState::Loadout;
+        m_loadoutSelectionCount = 0;
+        if (m_ui != nullptr && m_level != nullptr && m_task != nullptr) {
+            m_ui->showLoadout(m_level.get(), m_task.get());
+            m_ui->syncWorld(m_level.get(), m_task.get(), m_bird.get(), m_tempWindField.get());
+            updateCamera();
+        }
     } else {
         m_state = GameState::MainMenu;
         if (m_ui != nullptr) {
